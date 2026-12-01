@@ -18,8 +18,8 @@ now=$(date +%s)
 find "${targets[@]}" -type f -name '*.md' -print0 |
   while IFS= read -r -d '' file; do
     lines=$(awk 'END { print NR }' "$file")
-    modified=$(stat -f '%m' "$file")
-    day=$(date -r "$modified" +%F)
+    modified=$(stat -c '%Y' "$file" 2>/dev/null || stat -f '%m' "$file")
+    day=$(date -d "@$modified" +%F 2>/dev/null || date -r "$modified" +%F)
     printf '%s | %s行 | 更新日 %s\n' "${file#"$root"/}" "$lines" "$day"
     if (( lines > 200 )); then printf '  長さを確認（200行超）\n'; fi
     if (( now - modified >= 90 * 86400 )); then printf '  内容の古さを確認（更新から90日以上）\n'; fi

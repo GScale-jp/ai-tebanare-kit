@@ -14,8 +14,28 @@ for arg in "$@"; do
   esac
 done
 : "${HOME:?HOME を設定してください}"
-export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
 cd "$root"
+
+os=$(uname -s)
+case "$os" in
+  Darwin|Linux) ;;
+  *) printf 'このインストーラーは Mac と Linux（Windows は WSL2 の Ubuntu）用です。\n' >&2; exit 1 ;;
+esac
+
+is_wsl() {
+  [[ $os == Linux ]] && { [[ -n ${WSL_DISTRO_NAME:-} ]] || grep -qi microsoft /proc/version 2>/dev/null; }
+}
+
+os_label() {
+  if [[ $os == Darwin ]]; then
+    printf 'macOS'
+  elif is_wsl; then
+    printf 'Linux（WSL2・%s）' "${WSL_DISTRO_NAME:-不明}"
+  else
+    printf 'Linux（WSL ではない）'
+  fi
+}
 
 has() {
   command -v "$1" >/dev/null 2>&1
@@ -36,6 +56,7 @@ check_row() {
 }
 
 has_git() {
+  [[ $os == Darwin ]] || { has git; return; }
   local path
   path=$(command -v git) || return 1
   [[ $path != /usr/bin/git ]] || xcode-select -p >/dev/null 2>&1
@@ -46,17 +67,22 @@ is_installed() {
     git) has_git ;;
     node) has node && has npm && has npx ;;
     'Playwright Chromium') has_chromium ;;
+    apt-get) has apt-get ;;
     *) has "$1" ;;
   esac
 }
 
 if "$check"; then
   printf '%-24s %s\n' '道具' '点検結果'
-  for tool in brew git gh node npm npx codex op 'Playwright Chromium'; do check_row "$tool"; done
+  printf '%-24s %s\n' 'OS' "$(os_label)"
+  if [[ $os == Darwin ]]; then pkg=brew; else pkg=apt-get; fi
+  for tool in "$pkg" git gh node npm npx codex op 'Playwright Chromium'; do check_row "$tool"; done
   exit 0
 fi
 
-[[ $(uname -s) == Darwin ]] || { printf 'このインストーラーはMac用です。\n' >&2; exit 1; }
+if [[ $os == Linux ]] && ! is_wsl; then
+  printf '注意: WSL ではない Linux です。apt が使える Ubuntu/Debian 系なら動きます。\n' >&2
+fi
 
 confirm() {
   local answer
@@ -76,16 +102,57 @@ install_brew() {
   fi
 }
 
+SUDO=
+if [[ $os == Linux && $(id -u) -ne 0 ]]; then SUDO=sudo; fi
+
+apt_install() {
+  has apt-get || { printf 'apt-get が必要です（Ubuntu を使ってください）。\n' >&2; return 1; }
+  $SUDO apt-get update && $SUDO apt-get install -y "$@"
+}
+
+install_node_linux() {
+  # Ubuntu 標準の Node.js は古いので、公式の NodeSource（22系）から入れる。
+  apt_install curl ca-certificates gnupg || return 1
+  curl -fsSL https://deb.nodesource.com/setup_22.x | ${SUDO:+$SUDO -E} bash - || return 1
+  $SUDO apt-get install -y nodejs
+}
+
+install_op_linux() {
+  # 1Password 公式の apt リポジトリ（https://developer.1password.com/docs/cli/get-started/）
+  apt_install curl gnupg ca-certificates || return 1
+  curl -sS https://downloads.1password.com/linux/keys/1password.asc | $SUDO gpg --batch --yes --dearmor --output /usr/share/keyrings/1password-archive-keyring.gpg || return 1
+  local arch
+  arch=$(dpkg --print-architecture)
+  printf 'deb [arch=%s signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/%s stable main\n' "$arch" "$arch" | $SUDO tee /etc/apt/sources.list.d/1password.list >/dev/null || return 1
+  $SUDO mkdir -p /etc/debsig/policies/AC2D62742012EA22/ /usr/share/debsig/keyrings/AC2D62742012EA22 || return 1
+  curl -sS https://downloads.1password.com/linux/debian/debsig/1password.pol | $SUDO tee /etc/debsig/policies/AC2D62742012EA22/1password.pol >/dev/null || return 1
+  curl -sS https://downloads.1password.com/linux/keys/1password.asc | $SUDO gpg --batch --yes --dearmor --output /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg || return 1
+  $SUDO apt-get update && $SUDO apt-get install -y 1password-cli
+}
+
 install_formula() {
+  if [[ $os == Linux ]]; then
+    case "$1" in
+      1password-cli) install_op_linux ;;
+      *) apt_install "$@" ;;
+    esac
+    return
+  fi
   has brew || { printf 'Homebrew が必要です。\n' >&2; return 1; }
   brew install "$@"
 }
 
 install_codex() {
   has npm || { printf 'npm が必要です。\n' >&2; return 1; }
-  npm install -g @openai/codex || return 1
   local npm_prefix
-  npm_prefix=$(npm prefix -g) || return 1
+  if [[ $os == Linux ]]; then
+    # sudo なしで入れるため、ホーム配下（~/.local）に入れる。
+    npm_prefix=$HOME/.local
+    npm install -g --prefix "$npm_prefix" @openai/codex || return 1
+  else
+    npm install -g @openai/codex || return 1
+    npm_prefix=$(npm prefix -g) || return 1
+  fi
   export PATH="$PATH:$npm_prefix/bin"
 }
 
@@ -97,12 +164,17 @@ install_chromium() {
   if [[ ! -f node_modules/playwright/package.json ]]; then
     npm install --no-save --no-package-lock playwright || return 1
   fi
-  npx playwright install chromium
+  if [[ $os == Linux ]]; then
+    npx playwright install --with-deps chromium
+  else
+    npx playwright install chromium
+  fi
 }
 
 install_tool() {
   case "$1" in
     brew) install_brew ;;
+    node) if [[ $os == Linux ]]; then install_node_linux; else install_formula node; fi ;;
     codex) install_codex ;;
     op) install_formula 1password-cli ;;
     'Playwright Chromium') install_chromium ;;
@@ -111,6 +183,10 @@ install_tool() {
 }
 
 incomplete=0
+if [[ $os == Linux ]] && ! has apt-get; then
+  printf '警告: apt-get がありません。Ubuntu（WSL2）で実行してください。\n' >&2
+  exit 1
+fi
 ensure() {
   local tool=$1 label=$2
   if is_installed "$tool"; then return 0; fi
@@ -123,7 +199,7 @@ ensure() {
   incomplete=1
 }
 
-ensure brew Homebrew
+if [[ $os == Darwin ]]; then ensure brew Homebrew; fi
 ensure git git
 ensure gh gh
 ensure node Node.js

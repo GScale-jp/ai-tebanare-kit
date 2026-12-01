@@ -46,6 +46,9 @@ notify_failure() {
   printf '%s の実行に失敗しました（終了コード %s）。認証とCLIの設定を端末で点検してください。\n' "$skill" "$1" >&2
   if command -v osascript >/dev/null 2>&1; then
     osascript -e "display notification \"$skill の実行に失敗しました\" with title \"AI 手離れキット\"" >/dev/null 2>&1 || true
+  elif is_wsl && command -v msg.exe >/dev/null 2>&1; then
+    # Windows 側へ通知（ログイン中のユーザーに小さなメッセージ窓を出す）
+    msg.exe '*' "AI 手離れキット: $skill の実行に失敗しました" >/dev/null 2>&1 || true
   fi
 }
 

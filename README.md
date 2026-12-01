@@ -6,7 +6,7 @@
 > - 秘密値（APIキー・パスワード）は、このリポジトリにも会話にも書きません。
 > - ライセンス: [MIT](LICENSE)
 
-2026年12月3日の沖縄の経営者向け勉強会で使うMac用キットです。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。主にCodexを使い、Claude Codeでも同じ手順を読めます。
+2026年12月3日の沖縄の経営者向け勉強会で使うキットです。Mac を基本とし、Windows は WSL2（Ubuntu）で使えます。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。主にCodexを使い、Claude Codeでも同じ手順を読めます。
 
 ## 事前準備
 
@@ -62,9 +62,19 @@ bash harness/run-fresh.sh kioku-seiri --engine claude --workdir "templates/works
 
 起動用スクリプトが `logs/` に日時と成否を、`work/` に最終メッセージを残します。事前に作業場所とデータの保存先を確認します。CLIが成功しても、明細を取り切ったかは最終メッセージと状態ファイルを確認します。登録が必要な場合は、対象・内容を人が承認してから別の実行を始めます。
 
-## Macで定期実行する
+## Windows の人（WSL2 の Ubuntu で使います）
 
-`launchd` はmacOSの定期実行機能です。まず設定をプレビューし、時刻と対象が合っていることを人が確認してから登録します。
+Windows では Ubuntu（WSL2）の中でキットを動かします。スクリプトは Mac と同じものです。
+
+1. PowerShell を管理者として開き、キットの `install\windows-setup.ps1` を実行します（`-Check` を付けると表だけ出ます）。入ったら再起動して Ubuntu を一度開き、ユーザー名とパスワードを決めます。キットの入手前なら、GitHub の画面で `windows-setup.ps1` を開き、中身を貼って実行しても同じです。
+2. Ubuntu を開き、`git clone https://github.com/GScale-jp/ai-tebanare-kit.git ~/ai-tebanare-kit` で取得して `cd ~/ai-tebanare-kit` します。作業は `~/` の下で行い、`/mnt/c` の下には置きません。
+3. `bash install/install.sh --check` で表を見て、足りなければ `bash install/install.sh` で入れます。
+
+Codex CLI のサインイン（`codex` を起動して案内に従う）も、Ubuntu の中で行います。定期実行は `harness/schedule.sh` が Windows のタスク スケジューラーに登録します（使い方は下の「定期実行する」と同じです。PC がスリープ中は動きません）。LINE の Mac アプリを AI に読ませる手順は Mac 専用です。Windows の人は会話を自分でコピーして貼り、返信の下書きだけ使います。
+
+## 定期実行する（Mac は launchd、Windows は WSL からタスク スケジューラー）
+
+`launchd` はmacOSの定期実行機能です。Windows（WSL2）では同じコマンドで、Windows のタスク スケジューラー（タスク名 `tebanare-kit-<スキル>`）に登録します。まず設定をプレビューし、時刻と対象が合っていることを人が確認してから登録します。
 
 MFは [対象と再開位置の決め方](skills/mf-shiwake/references/batches.md) を参照して対象を書き、先に手動起動で明細の参照を試します。通常の定期実行はCLIに設定済みの認証を使います。1Passwordからの環境変数の受け渡しは端末で先に試し、定期実行での受け渡しは要確認です。
 
@@ -76,7 +86,7 @@ bash harness/schedule.sh list
 bash harness/schedule.sh remove mf-shiwake
 ```
 
-時刻はMacの現地時刻です。`--weekday 1` は月曜のみです。指定しなければ毎日動きます。Macがスリープ中や閉じている間は指定時刻どおりに動きません。起床後にまとめて実行されることがあります。Gmailから予定案を作る仕事は [GAS版](skills/hisho-calendar/gas/README.md) を使うとMacを閉じたまま進められます。ほかの仕事をクラウドで実行できるかは要確認です。[Appleの定期実行ガイド](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+時刻はMacまたはWindowsの現地時刻です。`--weekday 1` は月曜のみです。指定しなければ毎日動きます。Macがスリープ中や閉じている間は指定時刻どおりに動きません。起床後にまとめて実行されることがあります。Gmailから予定案を作る仕事は [GAS版](skills/hisho-calendar/gas/README.md) を使うとMacを閉じたまま進められます。ほかの仕事をクラウドで実行できるかは要確認です。[Appleの定期実行ガイド](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
 
 ## 配布前の点検
 

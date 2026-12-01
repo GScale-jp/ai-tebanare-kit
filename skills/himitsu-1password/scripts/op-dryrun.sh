@@ -24,7 +24,7 @@ done < "$file"
 printf '結果: 正しい参照 %s件、形式の誤り %s件、実値の直書き %s件\n' "$ok" "$bad" "$raw"
 
 if ! command -v op >/dev/null 2>&1; then
-  printf 'op: 未導入。`brew install 1password-cli` で入れ、1Passwordアプリの設定でCLI連携を有効にする。\n'
+  printf 'op: 未導入。Mac は `brew install 1password-cli`、WSL は `bash install/install.sh` で入れ、1Passwordアプリの設定でCLI連携を有効にする。\n'
 elif op whoami >/dev/null 2>&1; then
   printf 'op: サインイン済み。\n'
 else

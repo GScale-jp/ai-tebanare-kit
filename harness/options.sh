@@ -7,6 +7,10 @@ usage_error() {
   exit 2
 }
 
+is_wsl() {
+  [[ $(uname -s) == Linux ]] && { [[ -n ${WSL_DISTRO_NAME:-} ]] || grep -qi microsoft /proc/version 2>/dev/null; }
+}
+
 check_skill() {
   [[ $1 =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] && [[ -f $root/skills/$1/SKILL.md ]] ||
     usage_error 'キット内のスキル名を指定してください。'

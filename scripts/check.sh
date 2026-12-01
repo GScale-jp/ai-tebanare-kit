@@ -64,13 +64,20 @@ mkdir "$scratch/home" "$scratch/案件 & 練習"
 export HOME="$scratch/home"
 bash install/install.sh --check
 [[ -z $(ls -A "$HOME") ]] || fail '--check がHOMEを変更しました。'
-bash harness/schedule.sh add kioku-seiri 08:09 --engine claude --weekday 1 \
-  --workdir "$scratch/案件 & 練習" --dry-run > "$scratch/preview.plist"
-plutil -lint "$scratch/preview.plist"
-[[ $(plutil -extract StartCalendarInterval.Hour raw -o - "$scratch/preview.plist") == 8 ]]
-[[ $(plutil -extract StartCalendarInterval.Minute raw -o - "$scratch/preview.plist") == 9 ]]
-[[ $(plutil -extract StartCalendarInterval.Weekday raw -o - "$scratch/preview.plist") == 1 ]]
-[[ $(plutil -extract WorkingDirectory raw -o - "$scratch/preview.plist") == "$(cd "$scratch" && pwd -P)/案件 & 練習" ]]
+if [[ $(uname -s) == Darwin ]]; then
+  bash harness/schedule.sh add kioku-seiri 08:09 --engine claude --weekday 1 \
+    --workdir "$scratch/案件 & 練習" --dry-run > "$scratch/preview.plist"
+  plutil -lint "$scratch/preview.plist"
+  [[ $(plutil -extract StartCalendarInterval.Hour raw -o - "$scratch/preview.plist") == 8 ]]
+  [[ $(plutil -extract StartCalendarInterval.Minute raw -o - "$scratch/preview.plist") == 9 ]]
+  [[ $(plutil -extract StartCalendarInterval.Weekday raw -o - "$scratch/preview.plist") == 1 ]]
+  [[ $(plutil -extract WorkingDirectory raw -o - "$scratch/preview.plist") == "$(cd "$scratch" && pwd -P)/案件 & 練習" ]]
+fi
+# WSL（Windows のタスク スケジューラー）分岐のプレビュー。どの OS でも確かめられる。
+TEBANARE_PLATFORM=wsl bash harness/schedule.sh add kioku-seiri 08:09 --engine claude --weekday 1 \
+  --workdir "$scratch/案件 & 練習" --dry-run > "$scratch/preview.schtasks"
+grep -q '^schtasks.exe /Create /TN tebanare-kit-kioku-seiri /SC WEEKLY /D MON /ST 08:09 /TR "wsl.exe -d ' "$scratch/preview.schtasks"
+grep -q 'harness/run-fresh.sh kioku-seiri --engine claude' "$scratch/preview.schtasks"
 [[ -z $(ls -A "$HOME") ]] || fail '--dry-run がHOMEを変更しました。'
 mkdir -p "$scratch/案件 & 練習/memory"
 printf '# 練習\n架空の記述\n## 手順\n架空の記述\n## 手順\n' > "$scratch/案件 & 練習/memory/練習.md"
