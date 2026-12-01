@@ -7,7 +7,7 @@ mode=run
 # shellcheck source=harness/options.sh
 source "$root/harness/options.sh"
 
-[[ $# -ge 1 ]] || usage_error '使い方: run-fresh.sh <スキル> [--engine codex|claude] [--model M] [--workdir DIR] [--sandbox MODE] [--sample]'
+[[ $# -ge 1 ]] || usage_error '使い方: run-fresh.sh <スキル> [--engine codex|claude|agy] [--model M] [--workdir DIR] [--sandbox MODE] [--sample]'
 skill=$1
 shift
 check_skill "$skill"
@@ -89,6 +89,19 @@ case "$engine" in
     fi
     [[ -z $model ]] || args+=(--model "$model")
     if claude "${args[@]}" "$prompt" </dev/null >"$result" 2>/dev/null; then status=0; else status=$?; fi
+    ;;
+  agy)
+    # Antigravity CLI の非対話モード（-p）。会話は毎回新規（--continue/--conversation を付けない）。
+    # スキルは「/ai-tebanare-kit:<スキル>」で呼ぶ（プラグイン未導入なら先に agy plugin install が必要）。
+    mode_opt=accept-edits
+    [[ $sandbox != read-only ]] || mode_opt=plan
+    # 非対話では確認を出せず、シェル実行が自動拒否される。許可規則は command(*) しか効かなかったため、
+    # 端末制限つきの --sandbox と組み合わせる（送信・登録・支払はプロンプトと AGENTS.md で止める）。
+    args=(--mode "$mode_opt" --output-format text --sandbox --settings '{"permissions":{"allow":["command(*)"]}}')
+    [[ $workdir == "$root" ]] || args+=(--add-dir "$root")
+    [[ -z $model ]] || args+=(--model "$model")
+    agy_prompt="/ai-tebanare-kit:$skill $prompt"
+    if agy "${args[@]}" -p "$agy_prompt" </dev/null >"$result" 2>/dev/null; then status=0; else status=$?; fi
     ;;
 esac
 if (( status == 0 )) && [[ ! -s $result ]]; then status=1; fi

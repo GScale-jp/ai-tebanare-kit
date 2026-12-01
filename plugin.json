@@ -1,0 +1,14 @@
+{
+  "name": "ai-tebanare-kit",
+  "displayName": "AI 手離れキット",
+  "description": "繰り返しの事務作業（仕訳案・メール返信の下書き・予定の整理・記憶の整理など）を、AIが点検と下書きまで進めるキット。送信・登録・支払は人が確かめて行う。",
+  "version": "1.0.0",
+  "suggestedPrompts": [
+    "/ai-tebanare-kit:mf-shiwake で未仕訳の明細から仕訳案を作る",
+    "/ai-tebanare-kit:henshin-shitagaki で返信の下書きを作る",
+    "/ai-tebanare-kit:kioku-seiri でAIの記憶ファイルを整理する"
+  ],
+  "author": { "name": "GScale" },
+  "homepage": "https://github.com/GScale-jp/ai-tebanare-kit",
+  "repository": "https://github.com/GScale-jp/ai-tebanare-kit"
+}

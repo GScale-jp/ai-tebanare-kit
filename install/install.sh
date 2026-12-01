@@ -47,11 +47,13 @@ has_chromium() {
 }
 
 check_row() {
-  local tool=$1
+  local tool=$1 note=
+  # Claude Code と Antigravity は使う人だけ入れればよい（Codex だけでも動く）。
+  case "$tool" in claude|agy) note='（任意）' ;; esac
   if is_installed "$tool"; then
-    printf '%-24s %s\n' "$tool" '確認済み'
+    printf '%-24s %s\n' "$tool" "確認済み$note"
   else
-    printf '%-24s %s\n' "$tool" '未検出'
+    printf '%-24s %s\n' "$tool" "未検出$note"
   fi
 }
 
@@ -76,7 +78,7 @@ if "$check"; then
   printf '%-24s %s\n' '道具' '点検結果'
   printf '%-24s %s\n' 'OS' "$(os_label)"
   if [[ $os == Darwin ]]; then pkg=brew; else pkg=apt-get; fi
-  for tool in "$pkg" git gh node npm npx codex op 'Playwright Chromium'; do check_row "$tool"; done
+  for tool in "$pkg" git gh node npm npx codex claude agy op 'Playwright Chromium'; do check_row "$tool"; done
   exit 0
 fi
 

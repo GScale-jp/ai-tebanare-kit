@@ -6,7 +6,7 @@
 > - 秘密値（APIキー・パスワード）は、このリポジトリにも会話にも書きません。
 > - ライセンス: [MIT](LICENSE)
 
-2026年12月3日の沖縄の経営者向け勉強会で使うキットです。Mac を基本とし、Windows は WSL2（Ubuntu）で使えます。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。主にCodexを使い、Claude Codeでも同じ手順を読めます。
+2026年12月3日の沖縄の経営者向け勉強会で使うキットです。Mac を基本とし、Windows は WSL2（Ubuntu）で使えます。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。AIの実行役は、Codex・Claude Code・Antigravity のどれでも使えます（同じスキルを読みます。主にCodexで試しています）。
 
 ## 事前準備
 
@@ -16,7 +16,7 @@
 bash install/install.sh
 ```
 
-不足している道具を確認のうえで入れます。点検だけなら `bash install/install.sh --check`、確認を省くなら `--yes` を付けます。CLIはターミナルで使う道具です。Codex CLIはインストール後に人がサインインします。Claude Codeを使う人は別途用意してサインインします。
+不足している道具を確認のうえで入れます。点検だけなら `bash install/install.sh --check`、確認を省くなら `--yes` を付けます。CLIはターミナルで使う道具です。Codex CLIはインストール後に人がサインインします。Claude Code と Antigravity（`agy`）は使う人だけ別途用意してサインインします（点検では「任意」と表示されます）。
 
 スキルは、AIが毎回読み直せる手順書です。インストーラーは元ファイルを指すリンクを `~/.agents/skills` と `~/.claude/skills` に作ります。同名の既存ファイル・ディレクトリは残します。キットは使い続ける場所に置き、移動後に古いリンクが残った場合はリンク先を確認してから付け直してください。`~/.codex/skills` は公式ページに記載がなく、要確認です。既にこのディレクトリがある旧環境で必要な場合だけ `--also-codex-legacy` を付けます。既定では二重に見つからないようにします。[Codexのスキル配置](https://learn.chatgpt.com/docs/build-skills)
 
@@ -60,7 +60,26 @@ bash harness/run-fresh.sh kioku-seiri --engine claude --workdir "templates/works
 
 `--workdir` には実在する案件の場所を指定します。案件を分けるには [作業場所の雛形](templates/workspace/README.md) を使います。`--model` で利用可能なモデル名を指定できます。Codexの `--sandbox` はAIのローカル操作範囲を指定します。既定は `workspace-write`、点検だけなら `read-only` です。Claude Codeでは権限モードの `dontAsk` と `plan` に対応させています。MCPなど外部サービスの権限は接続側で読み取りに絞ります。
 
+Antigravity は `--engine agy` で起動します（詳しくは下の「Antigravity で使う」）。権限は `--sandbox workspace-write` が `accept-edits`、`read-only` が `plan` に対応します（`plan` は書き込みが止まるため、作業ファイルを書くスキルでは最終メッセージが空になり失敗扱いになることがあります。点検だけの用途で、書き込みなしで答えるスキルに使ってください）。
+
 起動用スクリプトが `logs/` に日時と成否を、`work/` に最終メッセージを残します。事前に作業場所とデータの保存先を確認します。CLIが成功しても、明細を取り切ったかは最終メッセージと状態ファイルを確認します。登録が必要な場合は、対象・内容を人が承認してから別の実行を始めます。
+
+## Antigravity で使う
+
+Google の Antigravity CLI（`agy`）でも、同じスキルが動きます。キットをプラグインとして入れます。
+
+```bash
+agy plugin install https://github.com/GScale-jp/ai-tebanare-kit
+```
+
+Antigravity の中では、スキルを `/ai-tebanare-kit:<スキル名>` で呼びます。たとえば `/ai-tebanare-kit:mf-shiwake` です（`/mf-shiwake` のような短い名前では動きません）。決まり（送信・登録・支払をしない）は `rules/AGENTS.md` として一緒に読み込まれます。
+
+キットの起動用スクリプトから使うときは、`--engine agy` を付けます。中では `agy -p --mode accept-edits` を新しい会話で毎回起動します。
+
+```bash
+bash harness/run-fresh.sh mf-shiwake --engine agy --sample
+bash harness/schedule.sh add kioku-seiri 09:00 --engine agy --weekday 1
+```
 
 ## Windows の人（WSL2 の Ubuntu で使います）
 

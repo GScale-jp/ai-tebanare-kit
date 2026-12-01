@@ -79,6 +79,12 @@ TEBANARE_PLATFORM=wsl bash harness/schedule.sh add kioku-seiri 08:09 --engine cl
 grep -q '^schtasks.exe /Create /TN tebanare-kit-kioku-seiri /SC WEEKLY /D MON /ST 08:09 /TR "wsl.exe -d ' "$scratch/preview.schtasks"
 grep -q 'harness/run-fresh.sh kioku-seiri --engine claude' "$scratch/preview.schtasks"
 [[ -z $(ls -A "$HOME") ]] || fail '--dry-run がHOMEを変更しました。'
+TEBANARE_PLATFORM=wsl bash harness/schedule.sh add kioku-seiri 08:09 --engine agy --dry-run |
+  grep -q 'run-fresh.sh kioku-seiri --engine agy' || fail 'agy エンジンの定期実行プレビューが作れません。'
+if command -v agy >/dev/null 2>&1; then
+  agy plugin validate . >/dev/null || fail 'Antigravity プラグインの検査に失敗しました。'
+  printf 'Antigravity プラグイン: 検査OK\n'
+fi
 mkdir -p "$scratch/案件 & 練習/memory"
 printf '# 練習\n架空の記述\n## 手順\n架空の記述\n## 手順\n' > "$scratch/案件 & 練習/memory/練習.md"
 scan=$(bash skills/kioku-seiri/scripts/scan.sh "$scratch/案件 & 練習")
