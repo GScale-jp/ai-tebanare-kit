@@ -1,0 +1,49 @@
+#!/bin/bash
+# run-fresh.sh と schedule.sh が共通で読む起動設定。
+# shellcheck disable=SC2034,SC2154
+
+usage_error() {
+  printf '%s\n' "$1" >&2
+  exit 2
+}
+
+check_skill() {
+  [[ $1 =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] && [[ -f $root/skills/$1/SKILL.md ]] ||
+    usage_error 'キット内のスキル名を指定してください。'
+}
+
+parse_options() {
+  engine=codex
+  model=
+  workdir=$root
+  sandbox=workspace-write
+  weekday=
+  dry_run=false
+  while (( $# )); do
+    case "$1" in
+      --engine|--model|--workdir|--sandbox|--weekday)
+        [[ $# -ge 2 && -n $2 && $2 != --* ]] || usage_error "$1 に値が必要です。"
+        case "$1" in
+          --engine) engine=$2 ;;
+          --model) model=$2 ;;
+          --workdir) workdir=$2 ;;
+          --sandbox) sandbox=$2 ;;
+          --weekday)
+            [[ $mode == schedule && $2 =~ ^[0-6]$ ]] || usage_error '--weekday は add で 0（日曜）から6（土曜）を指定します。'
+            weekday=$2
+            ;;
+        esac
+        shift 2
+        ;;
+      --dry-run)
+        [[ $mode == schedule ]] || usage_error '--dry-run は schedule.sh add 専用です。'
+        dry_run=true
+        shift
+        ;;
+      *) usage_error "不明な指定: $1" ;;
+    esac
+  done
+  case "$engine" in codex|claude) ;; *) usage_error '--engine は codex または claude です。' ;; esac
+  case "$sandbox" in read-only|workspace-write) ;; *) usage_error '--sandbox は read-only または workspace-write です。' ;; esac
+  workdir=$(cd -- "$workdir" && pwd -P) || usage_error '作業ディレクトリを開けません。'
+}

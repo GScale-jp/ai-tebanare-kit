@@ -1,3 +1,69 @@
 # AI 手離れキット
 
-OIB AI活用勉強会（2026-12-03）用。秘書AI・会計の自動化・セキュリティ・記憶の管理のスキルとハーネス。
+2026年12月3日の沖縄の経営者向け勉強会で使うMac用キットです。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。主にCodexを使い、Claude Codeでも同じ手順を読めます。
+
+## 事前準備
+
+配布したキットを展開し、そのディレクトリで次の1行を実行します。
+
+```bash
+bash install/install.sh
+```
+
+不足している道具を確認のうえで入れます。点検だけなら `bash install/install.sh --check`、確認を省くなら `--yes` を付けます。CLIはターミナルで使う道具です。Codex CLIはインストール後に人がサインインします。Claude Codeを使う人は別途用意してサインインします。
+
+スキルは、AIが毎回読み直せる手順書です。インストーラーは元ファイルを指すリンクを `~/.agents/skills` と `~/.claude/skills` に作ります。同名の既存ファイル・ディレクトリは残します。キットは使い続ける場所に置き、移動後に古いリンクが残った場合はリンク先を確認してから付け直してください。`~/.codex/skills` は公式ページに記載がなく、要確認です。既にこのディレクトリがある旧環境で必要な場合だけ `--also-codex-legacy` を付けます。既定では二重に見つからないようにします。[Codexのスキル配置](https://learn.chatgpt.com/docs/build-skills)
+
+## 4部で試すこと
+
+| 部 | スキル | その場で作るもの |
+| --- | --- | --- |
+| ① 秘書AI | [hisho-calendar](skills/hisho-calendar/SKILL.md)・[henshin-shitagaki](skills/henshin-shitagaki/SKILL.md) | 予約や日程打診から予定案、LINE・Messengerから返信案 |
+| ② 会計自動化 | [mf-shiwake](skills/mf-shiwake/SKILL.md) | マネーフォワード クラウド会計の未仕訳明細の全件点検、仕訳案、要確認一覧 |
+| ③ セキュリティ | [himitsu-1password](skills/himitsu-1password/SKILL.md) | 1Passwordの参照を使い、秘密値を画面に出さずに渡す設定 |
+| ④ 記憶の管理 | [kioku-seiri](skills/kioku-seiri/SKILL.md) | 案件の記憶と手順の修正案 |
+
+受講者は架空データから始めます。各スキルの `references/lesson.md` に先生向けの進め方があります。[家庭教師との対応](docs/tutor-mapping.md)
+
+## 自作のMFスキルで詰まったら
+
+| 症状 | 直し方 |
+| --- | --- |
+| 定期実行で「接続を再開できませんでした」 | 毎回新しい会話を起動する。MFの接続先がalphaか、OAuthの有効期限や権限を見直す。betaで参照を試し、APIキー方式も必要に応じて確認する。今回の原因は要確認。 |
+| 一度に3〜6件で止まる | 次ページを読み切り、明細IDで重複を除く。処理済み件数と残りを照合し、バッチごとに結果と再開位置を保存する。 |
+| 同じチャットを使い続けて文脈が長くなる | 手順はスキルに置く。1ジョブ（自動で動かす作業）につき1回の新規会話を開き、引き継ぐのは `work/` の状態だけにする。 |
+| Lunaで判断や手順が安定しない | 講師が比較候補に挙げるAstraなど、利用できるモデルを確認する。同じ架空データで処理件数と判断根拠を比べる。モデル名と利用可否は要確認。 |
+| 停止時に承認画面で待つ | 読み取りに絞った権限を使う。対話で追加承認が必要な操作を点検し、定期実行は追加の許可なしで案を作れる範囲にする。登録は人が承認した後の別実行にする。 |
+
+詳しくは [MFの認証](skills/mf-shiwake/references/mf-mcp.md)、[Codexの設定](skills/mf-shiwake/references/codex.md)、[会話の切り替え](harness/context-check.md) を参照してください。
+
+## 手動で起動する
+
+```bash
+bash harness/run-fresh.sh mf-shiwake
+bash harness/run-fresh.sh kioku-seiri --engine claude --workdir "templates/workspace/projects/案件名"
+```
+
+`--workdir` には実在する案件の場所を指定します。案件を分けるには [作業場所の雛形](templates/workspace/README.md) を使います。`--model` で利用可能なモデル名を指定できます。Codexの `--sandbox` はAIのローカル操作範囲を指定します。既定は `workspace-write`、点検だけなら `read-only` です。Claude Codeでは権限モードの `dontAsk` と `plan` に対応させています。MCPなど外部サービスの権限は接続側で読み取りに絞ります。
+
+起動用スクリプトが `logs/` に日時と成否を、`work/` に最終メッセージを残します。事前に作業場所とデータの保存先を確認します。CLIが成功しても、明細を取り切ったかは最終メッセージと状態ファイルを確認します。登録が必要な場合は、対象・内容を人が承認してから別の実行を始めます。
+
+## Macで定期実行する
+
+`launchd` はmacOSの定期実行機能です。まず設定をプレビューし、時刻と対象が合っていることを人が確認してから登録します。
+
+MFは [対象と再開位置の決め方](skills/mf-shiwake/references/batches.md) を参照して対象を書き、先に手動起動で明細の参照を試します。通常の定期実行はCLIに設定済みの認証を使います。1Passwordからの環境変数の受け渡しは端末で先に試し、定期実行での受け渡しは要確認です。
+
+```bash
+bash harness/schedule.sh add mf-shiwake 08:30 --dry-run
+bash harness/schedule.sh add mf-shiwake 08:30
+bash harness/schedule.sh add kioku-seiri 09:00 --weekday 1
+bash harness/schedule.sh list
+bash harness/schedule.sh remove mf-shiwake
+```
+
+時刻はMacの現地時刻です。`--weekday 1` は月曜のみです。指定しなければ毎日動きます。Macがスリープ中や閉じている間は指定時刻どおりに動きません。起床後にまとめて実行されることがあります。Gmailから予定案を作る仕事は [GAS版](skills/hisho-calendar/gas/README.md) を使うとMacを閉じたまま進められます。ほかの仕事をクラウドで実行できるかは要確認です。[Appleの定期実行ガイド](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+
+## 配布前の点検
+
+`bash scripts/check.sh` でスキル、教材、シェルスクリプト、設定のプレビューを点検します。[実機で要確認のこと](docs/open-items.md)

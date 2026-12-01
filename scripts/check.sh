@@ -1,0 +1,86 @@
+#!/bin/bash
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd "$root"
+fail() { printf '失敗: %s\n' "$1" >&2; exit 1; }
+
+expected_headings=$(printf '%s\n' '## 考え方' '## 実習の手順' '## 成果物' '## 合格条件' '## 宿題' '## 人が持つ判断')
+skill_count=0
+for file in skills/*/SKILL.md; do
+  [[ -f $file ]] || fail 'SKILL.md が見つかりません。'
+  skill_count=$((skill_count + 1))
+  skill_dir=${file%/SKILL.md}
+  skill=${skill_dir##*/}
+  case "$skill" in
+    hisho-calendar) lessons=02,10 ;;
+    henshin-shitagaki) lessons=02 ;;
+    mf-shiwake) lessons=05 ;;
+    himitsu-1password) lessons=11 ;;
+    kioku-seiri) lessons=09,10 ;;
+    *) fail "未定義のスキル: $skill" ;;
+  esac
+  awk -v skill="$skill" -v lessons="$lessons" '
+    NR == 1 { if ($0 != "---") exit 1; next }
+    $0 == "---" { closed = 1; exit }
+    /^name:[[:space:]]*/ { if ($0 != "name: " skill) exit 1; names++ }
+    /^description:[[:space:]]*[^[:space:]]/ { descriptions++ }
+    /^tutor_lessons:/ {
+      if ($0 !~ /^tutor_lessons:[[:space:]]*\["[0-9][0-9]"([[:space:]]*,[[:space:]]*"[0-9][0-9]")*\][[:space:]]*$/) exit 1
+      sub(/^tutor_lessons:/, "")
+      gsub(/[[:space:]"]/, "")
+      sub(/^\[/, "")
+      sub(/\]$/, "")
+      if ($0 != lessons) exit 1
+      lesson_lists++
+    }
+    END { if (!closed || names != 1 || descriptions != 1 || lesson_lists != 1) exit 1 }
+  ' "$file" || fail "$file の冒頭の設定に誤りがあります。"
+  lesson="$skill_dir/references/lesson.md"
+  [[ -f $lesson ]] || fail "$lesson がありません。"
+  [[ $(head -n 1 "$lesson") == "# ${skill}（先生向け）" ]] || fail "$lesson のタイトルが違います。"
+  headings=$(awk '/^##([[:space:]]|$)/ {print}' "$lesson")
+  [[ $headings == "$expected_headings" ]] || fail "$lesson の見出しまたは順序が違います。"
+  printf 'スキル・教材: %s\n' "$skill"
+done
+[[ $skill_count -eq 5 ]] || fail '必要なスキルが揃っていません。'
+
+shell_files=()
+while IFS= read -r -d '' file; do
+  [[ -x $file ]] || fail "$file に実行権限がありません。"
+  /bin/bash -n "$file"
+  shell_files+=("$file")
+done < <(find install harness skills scripts templates -type f -name '*.sh' -print0)
+if command -v shellcheck >/dev/null 2>&1; then
+  shellcheck -x "${shell_files[@]}"
+  printf 'ShellCheck: %sファイル、警告なし\n' "${#shell_files[@]}"
+else
+  printf 'ShellCheck: 未導入のため省略（Bash構文は確認済み）\n'
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir "$scratch/home" "$scratch/案件 & 練習"
+export HOME="$scratch/home"
+bash install/install.sh --check
+[[ -z $(ls -A "$HOME") ]] || fail '--check がHOMEを変更しました。'
+bash harness/schedule.sh add kioku-seiri 08:09 --engine claude --weekday 1 \
+  --workdir "$scratch/案件 & 練習" --dry-run > "$scratch/preview.plist"
+plutil -lint "$scratch/preview.plist"
+[[ $(plutil -extract StartCalendarInterval.Hour raw -o - "$scratch/preview.plist") == 8 ]]
+[[ $(plutil -extract StartCalendarInterval.Minute raw -o - "$scratch/preview.plist") == 9 ]]
+[[ $(plutil -extract StartCalendarInterval.Weekday raw -o - "$scratch/preview.plist") == 1 ]]
+[[ $(plutil -extract WorkingDirectory raw -o - "$scratch/preview.plist") == "$(cd "$scratch" && pwd -P)/案件 & 練習" ]]
+[[ -z $(ls -A "$HOME") ]] || fail '--dry-run がHOMEを変更しました。'
+mkdir -p "$scratch/案件 & 練習/memory"
+printf '# 練習\n架空の記述\n## 手順\n架空の記述\n## 手順\n' > "$scratch/案件 & 練習/memory/練習.md"
+scan=$(bash skills/kioku-seiri/scripts/scan.sh "$scratch/案件 & 練習")
+[[ $scan == *'同一行: 2行・4行'* && $scan == *'見出し重複: 3行・5行'* ]] ||
+  fail '記憶の点検で重複が見つかりませんでした。'
+printf '記憶の点検: 架空データで重複の行番号を確認\n'
+if command -v node >/dev/null 2>&1; then
+  node --check < skills/hisho-calendar/gas/Code.gs
+  node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' skills/hisho-calendar/gas/appsscript.json
+  printf 'GAS: コードと実行設定の構文を確認\n'
+fi
+printf '点検完了\n'

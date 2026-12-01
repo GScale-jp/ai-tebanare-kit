@@ -3,3 +3,7 @@ node_modules/
 .env
 *.local
 out/
+
+logs/
+work/
+.env.op
