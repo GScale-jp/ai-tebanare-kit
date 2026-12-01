@@ -22,10 +22,12 @@ env_http_headers = { "Mf-Api-Key" = "MF_API_KEY" }
 op run --env-file=.env.op -- bash harness/run-fresh.sh mf-shiwake
 ```
 
+注意: この起動方法ではキーが環境変数として Codex とその子プロセスにも継承されます。参照だけできる権限のキーを使い、AIに環境変数を表示させないでください。キーをAIの実行環境に入れない構成は要確認です。
+
 案の作成には参照だけできる権限を使い、書き込みツールを無効にします。承認後の登録は人が別に起動します。[CodexのMCP設定](https://learn.chatgpt.com/docs/extend/mcp)
 
 ## モデルと承認の点検
 
-講師の目安は「LunaよりAstraのほうが賢い」です。使えるモデル名は環境で要確認です。同じ架空明細で、取り切った件数と判断の根拠を比べます。指定は `codex exec -m <利用可能なモデル名>`、キットからは `run-fresh.sh mf-shiwake --model <利用可能なモデル名>` です。
+講師の目安は「LunaよりAstraのほうが賢い」です。2026-12-02 にこのMacのCodex CLI 0.169.0 で、`codex exec -m gpt-6-luna` と `-m gpt-6.2-astra` がどちらも通ることを確かめました（指定名は `~/.codex/models_cache.json` の一覧にも載っています）。ほかに `gpt-6.2-sol`、`gpt-6-astra`、`gpt-6.1-terra` などがあります。利用できる名前はアカウントとCLIの版で変わるため、講師の環境では `codex exec -m <名前> "OKとだけ答えて"` を1回流して確かめます。同じ架空明細（`--sample`）で、取り切った件数と判断の根拠を比べます。指定は `codex exec -m <モデル名>`、キットからは `run-fresh.sh mf-shiwake --model <モデル名>` です。
 
-定期実行の既定は `workspace-write`（作業場所に書ける範囲）と `-c 'approval_policy="never"'`（実行中に追加の許可を求めない設定）です。対話で原因を調べる際は通常の承認付きで実行します。`--approve-for-me` は自動レビューの設定です。MFへの登録は人が承認します。このCLIの `exec` に `-a` はなく、`--full-auto` も使いません。
+定期実行の既定は `workspace-write`（作業場所に書ける範囲）と `-c 'approval_policy="never"'`（実行中に追加の許可を求めない設定）です。対話で原因を調べる際は通常の承認付きで実行します。`--approve-for-me` は自動レビューの設定です。MFへの登録は人が承認します。`-c 'approval_policy="never"'` は効きます（起動時の表示が `approval: never` になり、不正な値は `unknown variant` で止まります）。この版の `codex exec` に `-a` はなく、`--full-auto` も使いません。

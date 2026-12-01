@@ -24,7 +24,7 @@ find "${targets[@]}" -type f -name '*.md' -print0 |
     if (( lines > 200 )); then printf '  長さを確認（200行超）\n'; fi
     if (( now - modified >= 90 * 86400 )); then printf '  内容の古さを確認（更新から90日以上）\n'; fi
     awk '
-      /^[[:space:]]*$/ { next }
+      /^[[:space:]]*$/ || /^---$/ { next }
       /^#+[[:space:]]+/ {
         heading = $0
         sub(/^#+[[:space:]]+/, "", heading)

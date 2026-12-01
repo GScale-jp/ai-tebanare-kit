@@ -1,0 +1,26 @@
+From: ちゅら航空 予約センター <reservation@chura-air.example.com>
+To: kobayashi@yanbaru-coffee.example.com
+Subject: [ちゅら航空] ご予約確認（那覇－台北 往復）
+Date: Mon, 30 Nov 2026 09:12:00 +0900
+Message-ID: <sample-flight-0001@chura-air.example.com>
+Content-Type: text/plain; charset=UTF-8
+
+小林 花子 様（やんばる珈琲合同会社・架空）
+
+このたびはご予約ありがとうございます。ご予約内容は次のとおりです。
+予約番号: CH7X2Q（架空）
+予約者: KOBAYASHI HANAKO
+
+【往路】CA 192
+ 2026年12月22日（火） 那覇空港（OKA） 10:00 発
+ 2026年12月22日（火） 台北・桃園国際空港（TPE） 10:40 着（現地時刻）
+
+【復路】CA 193
+ 2026年12月24日（木） 台北・桃園国際空港（TPE） 14:10 発（現地時刻）
+ 2026年12月24日（木） 那覇空港（OKA） 17:35 着
+
+※ 台湾は日本より1時間遅い時刻（UTC+8）です。
+※ 国際線は出発の2時間前までに空港へお越しください。
+※ 手荷物: 預け入れ 20kg まで
+
+予約内容の確認ページ: https://chura-air.example.com/booking/sample-CH7X2Q

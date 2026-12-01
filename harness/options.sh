@@ -19,6 +19,8 @@ parse_options() {
   sandbox=workspace-write
   weekday=
   dry_run=false
+  sample=false
+  workdir_set=false
   while (( $# )); do
     case "$1" in
       --engine|--model|--workdir|--sandbox|--weekday)
@@ -26,7 +28,7 @@ parse_options() {
         case "$1" in
           --engine) engine=$2 ;;
           --model) model=$2 ;;
-          --workdir) workdir=$2 ;;
+          --workdir) workdir=$2; workdir_set=true ;;
           --sandbox) sandbox=$2 ;;
           --weekday)
             [[ $mode == schedule && $2 =~ ^[0-6]$ ]] || usage_error '--weekday は add で 0（日曜）から6（土曜）を指定します。'
@@ -40,10 +42,16 @@ parse_options() {
         dry_run=true
         shift
         ;;
+      --sample)
+        [[ $mode == run ]] || usage_error '--sample は run-fresh.sh 専用です。'
+        sample=true
+        shift
+        ;;
       *) usage_error "不明な指定: $1" ;;
     esac
   done
   case "$engine" in codex|claude) ;; *) usage_error '--engine は codex または claude です。' ;; esac
   case "$sandbox" in read-only|workspace-write) ;; *) usage_error '--sandbox は read-only または workspace-write です。' ;; esac
+  if "$sample" && ! "$workdir_set"; then mkdir -p "$workdir/work/sample/$skill" && workdir=$workdir/work/sample/$skill; fi
   workdir=$(cd -- "$workdir" && pwd -P) || usage_error '作業ディレクトリを開けません。'
 }

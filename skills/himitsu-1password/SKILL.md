@@ -12,3 +12,7 @@ tutor_lessons: ["11"]
 4. 参照の形式、アクセス範囲、接続できたかを報告する。`op` の `read` サブコマンドが返す実値を、プロンプト、出力、ログ、作業ファイルに載せない。
 
 送信・登録・支払・削除には人の承認が要る。AIだけで保管庫やアクセス権を変更しない。
+
+## サンプルモード（`--sample`）
+
+実の保管庫・サインインには触れない。作業場所の `env.op.example`（架空の `op://勉強会サンプル/...`）を [op-dryrun.sh](scripts/op-dryrun.sh) で点検し（`bash <キットの場所>/skills/himitsu-1password/scripts/op-dryrun.sh env.op.example`）、`op` が無い・未サインインの場合も「どう渡すか」を `work/himitsu-1password.md` に報告する。`op` の `read`・`run`・`inject` は実行しない。実値の直書きが見つかったら、値を引用せず変数名だけを報告する。
