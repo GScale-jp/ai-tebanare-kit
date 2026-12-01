@@ -84,6 +84,26 @@ TEBANARE_PLATFORM=wsl bash harness/schedule.sh add kioku-seiri 08:09 --engine ag
 if command -v agy >/dev/null 2>&1; then
   agy plugin validate . >/dev/null || fail 'Antigravity プラグインの検査に失敗しました。'
   printf 'Antigravity プラグイン: 検査OK\n'
+else
+  printf 'Antigravity プラグイン: agy 未検出のため省略\n'
+fi
+[[ $(cat .claude-plugin/plugin.json .codex-plugin/plugin.json plugin.json | grep -c '"version": "1.0.0"') -eq 3 ]] ||
+  fail '3つのマニフェストの version がそろっていません。'
+cmp -s AGENTS.md rules/AGENTS.md || fail 'rules/AGENTS.md が AGENTS.md と一致しません。'
+[[ ! -L rules/AGENTS.md ]] || fail 'rules/AGENTS.md はシンボリックリンクにしないでください（Windows で壊れます）。'
+if command -v claude >/dev/null 2>&1; then
+  claude plugin validate . >/dev/null || fail 'Claude Code プラグインの検査に失敗しました。'
+  claude plugin validate .claude-plugin/marketplace.json >/dev/null || fail 'Claude Code の marketplace の検査に失敗しました。'
+  printf 'Claude Code プラグイン: 検査OK\n'
+else
+  printf 'Claude Code プラグイン: claude 未検出のため省略\n'
+fi
+if command -v codex >/dev/null 2>&1; then
+  python3 -c 'import json;[json.load(open(p)) for p in (".codex-plugin/plugin.json",".agents/plugins/marketplace.json")]' ||
+    fail 'Codex のマニフェストが JSON として読めません。'
+  printf 'Codex プラグイン: マニフェストの構文OK（install の確認は手動）\n'
+else
+  printf 'Codex プラグイン: codex 未検出のため省略\n'
 fi
 mkdir -p "$scratch/案件 & 練習/memory"
 printf '# 練習\n架空の記述\n## 手順\n架空の記述\n## 手順\n' > "$scratch/案件 & 練習/memory/練習.md"

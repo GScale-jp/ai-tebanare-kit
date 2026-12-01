@@ -1,0 +1,15 @@
+{
+  "name": "ai-tebanare-kit",
+  "version": "1.0.0",
+  "description": "繰り返しの事務作業（仕訳案・メール返信の下書き・予定の整理・記憶の整理など）を、AIが点検と下書きまで進めるキット。送信・登録・支払は人が確かめて行う。",
+  "author": { "name": "GScale" },
+  "homepage": "https://github.com/GScale-jp/ai-tebanare-kit",
+  "repository": "https://github.com/GScale-jp/ai-tebanare-kit",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AI 手離れキット",
+    "shortDescription": "事務作業をAIが下書きまで進めるキット",
+    "category": "Productivity"
+  }
+}

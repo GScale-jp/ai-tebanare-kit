@@ -8,6 +8,32 @@
 
 2026年12月3日の沖縄の経営者向け勉強会で使うキットです。Mac を基本とし、Windows は WSL2（Ubuntu）で使えます。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。AIの実行役は、Codex・Claude Code・Antigravity のどれでも使えます（同じスキルを読みます。主にCodexで試しています）。
 
+## プラグインとして入れる
+
+使うAIに合わせて、次のコマンドを実行します。スキル5本が入ります（キットの `install.sh` を使う方法は、次の「事前準備」にそのまま残しています）。
+
+Claude Code（Claude Code の中で実行）:
+
+```text
+/plugin marketplace add GScale-jp/ai-tebanare-kit
+/plugin install ai-tebanare-kit@gscale-kits
+```
+
+Codex（ターミナルで実行）:
+
+```bash
+codex plugin marketplace add GScale-jp/ai-tebanare-kit
+codex plugin add ai-tebanare-kit@gscale-kits
+```
+
+Antigravity（ターミナルで実行）:
+
+```bash
+agy plugin install https://github.com/GScale-jp/ai-tebanare-kit
+```
+
+外すときは、Claude Code は `/plugin uninstall ai-tebanare-kit@gscale-kits`、Codex は `codex plugin remove ai-tebanare-kit@gscale-kits`、Antigravity は `agy plugin uninstall ai-tebanare-kit` です。
+
 ## 事前準備
 
 配布したキットを展開し、そのディレクトリで次の1行を実行します。

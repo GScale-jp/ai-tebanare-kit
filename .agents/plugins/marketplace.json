@@ -1,0 +1,12 @@
+{
+  "name": "gscale-kits",
+  "interface": { "displayName": "GScale kits" },
+  "plugins": [
+    {
+      "name": "ai-tebanare-kit",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
