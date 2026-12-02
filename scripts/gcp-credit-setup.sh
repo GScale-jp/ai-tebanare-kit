@@ -146,6 +146,10 @@ elif [[ -z $billing ]]; then
   fi
 else
   billing_name=$billing
+  if ! "$dry"; then
+    billing_name=$(gcloud billing accounts describe "$billing" --format='value(displayName)' 2>/dev/null || true)
+    [[ -n $billing_name ]] || billing_name=$billing
+  fi
 fi
 
 # --- 4. 確認（ここだけ） ---
@@ -164,7 +168,7 @@ else
   plan="${plan}請求先「${billing_name}」につなぎます（課金の対象になります）。"
 fi
 say "$plan"
-say "Vertex AI を有効にし、\$${budget_usd} の予算アラートを付けて、Gemini を1回呼びます。"
+say "Vertex AI を有効にし、\$${budget_usd} 相当の予算アラートを付けて、Gemini を1回呼びます。"
 confirm 'この請求先でよいですか' || die '中止しました。'
 
 # --- 5. プロジェクト ---
@@ -214,6 +218,16 @@ else
   else
     number=$(gcloud projects describe "$project" --format='value(projectNumber)' 2>/dev/null || true)
   fi
+  # 予算の通貨は請求先の通貨に合わせる必要がある（合わないと INVALID_ARGUMENT になる）。
+  budget_amount="${budget_usd}USD"
+  if ! "$dry"; then
+    currency=$(gcloud billing accounts describe "$billing" --format='value(currencyCode)' 2>/dev/null || true)
+    case "$currency" in
+      JPY) budget_amount="800JPY" ;;   # おおよそ $5
+      ''|USD) ;;
+      *) warn "請求先の通貨は ${currency} です。予算アラートは ${budget_usd}USD で試します（失敗したら警告だけ出して続けます）。" ;;
+    esac
+  fi
   budget_ok=true
   if [[ -z $number ]]; then
     budget_ok=false
@@ -223,14 +237,14 @@ else
       # --format=value(name) で作った予算の名前を受け取り、片付けで消せるように記録する。
       if "$dry"; then
         run gcloud billing budgets create --billing-account="$billing" --display-name="tebanare-$project" \
-          --budget-amount="${budget_usd}USD" --filter-projects="projects/$number" \
+          --budget-amount="$budget_amount" --filter-projects="projects/$number" \
           --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0
       else
         printf '+ gcloud billing budgets create ...（%s の予算アラート）\n' "tebanare-$project"
         budget_name=$(gcloud billing budgets create \
           --billing-account="$billing" \
           --display-name="tebanare-$project" \
-          --budget-amount="${budget_usd}USD" \
+          --budget-amount="$budget_amount" \
           --filter-projects="projects/$number" \
           --threshold-rule=percent=0.5 \
           --threshold-rule=percent=0.9 \

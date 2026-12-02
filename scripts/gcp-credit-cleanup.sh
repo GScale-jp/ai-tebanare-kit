@@ -52,7 +52,7 @@ if [[ -z $budget && -n $billing && $billing =~ ^[0-9A-F]{6}-[0-9A-F]{6}-[0-9A-F]
     --filter="displayName=tebanare-$project" --format='value(name)' 2>/dev/null | head -n 1 || true)
 fi
 if [[ -n $budget && -n $billing ]]; then
-  run gcloud billing budgets delete "${budget##*/}" --billing-account="$billing" ||
+  run gcloud billing budgets delete "${budget##*/}" --billing-account="$billing" --quiet ||
     printf '警告: 予算アラートを消せませんでした。請求先の画面（console.cloud.google.com/billing）の「予算とアラート」から消してください。\n' >&2
 else
   printf '予算アラートの記録がないので、予算の削除は飛ばします。\n'
