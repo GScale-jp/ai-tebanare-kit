@@ -75,12 +75,26 @@ is_installed() {
 }
 
 # Google カレンダーの MCP（必須）が、使う道具に登録済みかを設定ファイルで見る（CLI は呼ばず、HOME を変えない）。
+# 本線は、このキットのプラグインを入れること（プラグインが calendar を同梱する）。旧方式（scripts/calendar-mcp-setup.sh）の登録も○にする。
 calendar_mcp_registered() {
+  local cfg
   case "$1" in
-    codex) grep -Eqs '^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*["'"'"']?calendar["'"'"']?[[:space:]]*(\.|\])' "${CODEX_HOME:-$HOME/.codex}/config.toml" && grep -qs 'calendarmcp\.googleapis\.com' "${CODEX_HOME:-$HOME/.codex}/config.toml" ;;
-    claude) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null ;;
-    agy) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null ;;
+    codex)
+      cfg=${CODEX_HOME:-$HOME/.codex}/config.toml
+      grep -Eqs '^[[:space:]]*\[[[:space:]]*plugins[[:space:]]*\.[[:space:]]*["'"'"']?ai-tebanare-kit@' "$cfg" && return 0
+      grep -Eqs '^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*["'"'"']?calendar["'"'"']?[[:space:]]*(\.|\])' "$cfg" && grep -qs 'calendarmcp\.googleapis\.com' "$cfg" ;;
+    claude)
+      grep -qs 'ai-tebanare-kit@' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" && return 0
+      has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null ;;
+    agy)
+      [[ -f $HOME/.gemini/config/plugins/ai-tebanare-kit/mcp_config.json ]] && return 0
+      has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null ;;
   esac
+}
+
+# プラグイン方式のログイン情報（3つの道具で共通のファイル）があるか。
+calendar_mcp_logged_in() {
+  [[ -s ${CALENDAR_MCP_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/ai-tebanare-kit/calendar-mcp-token.json} ]]
 }
 
 calendar_mcp_rows() {
@@ -89,12 +103,16 @@ calendar_mcp_rows() {
     is_installed "$tool" || continue
     shown=true
     if calendar_mcp_registered "$tool"; then
-      printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み（必須。ログイン済みかは ${tool} で確認）"
+      if calendar_mcp_logged_in; then
+        printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み・ログイン情報あり（必須。実際につながるかは手順書の「4.」で確認）"
+      else
+        printf '%-24s %s\n' "Google カレンダー MCP" "△ ${tool} に登録済み・ログイン情報なし（必須。次: docs/google-calendar-mcp.md の「3. 値を渡してログインする」）"
+      fi
     else
-      printf '%-24s %s\n' "Google カレンダー MCP" "× ${tool} に未登録（必須。次: bash scripts/calendar-mcp-setup.sh --tool ${tool}）"
+      printf '%-24s %s\n' "Google カレンダー MCP" "× ${tool} に未登録（必須。次: ${tool} にこのキットのプラグインを入れる。README の「プラグインとして入れる」）"
     fi
   done
-  "$shown" || printf '%-24s %s\n' "Google カレンダー MCP" '× 使う AI の道具が未検出（必須。先に道具を入れてから scripts/calendar-mcp-setup.sh）'
+  "$shown" || printf '%-24s %s\n' "Google カレンダー MCP" '× 使う AI の道具が未検出（必須。先に道具を入れてから、そのプラグインを入れる）'
 }
 
 if "$check"; then

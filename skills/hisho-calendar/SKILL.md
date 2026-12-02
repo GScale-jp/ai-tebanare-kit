@@ -17,7 +17,7 @@ Macを閉じていてもメールから案を作るには [GASの手順](gas/REA
 
 ## カレンダーへの登録（Google カレンダーの MCP）
 
-準備: Google カレンダーの MCP が、使っている AI の道具に登録済みでログインできていること（手順は [docs/google-calendar-mcp.md](../../docs/google-calendar-mcp.md)、点検は `bash install/install.sh --check`）。つながっていなければ、書かずに案までで止め、手順書を案内する。
+準備: Google カレンダーの MCP（キットのプラグインが同梱する `calendar`）が、使っている AI の道具に入っていて、ログイン済みであること（手順は [docs/google-calendar-mcp.md](../../docs/google-calendar-mcp.md)、点検は `bash install/install.sh --check`）。`calendar_login` というツールしか見えないときは、まだログインしていない。書かずに案までで止め、手順書を案内する（本人が頼めば `calendar_login` を呼んでログイン用の URL を出してよい）。
 
 - 書き込むのは、人がこの会話で承認した行だけ。表を見せて「どの行を登録するか」を聞き、返事が来るまで `create_event` を呼ばない。
 - 登録の前に、`list_events` か `search_events` で同じ時間帯に同じ件名の予定がないか確かめる。あれば登録せず、その旨を報告する（二重登録を防ぐ）。

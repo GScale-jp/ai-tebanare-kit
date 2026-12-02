@@ -2,8 +2,25 @@
   "name": "ai-tebanare-kit",
   "description": "繰り返しの事務作業（仕訳案・メール返信の下書き・予定の整理・記憶の整理など）を、AIが点検と下書きまで進めるキット。送信・登録・支払は人が確かめて行う。",
   "version": "1.0.0",
-  "author": { "name": "GScale" },
+  "author": {
+    "name": "GScale"
+  },
   "homepage": "https://github.com/GScale-jp/ai-tebanare-kit",
   "repository": "https://github.com/GScale-jp/ai-tebanare-kit",
-  "license": "MIT"
+  "license": "MIT",
+  "userConfig": {
+    "calendar_client_id": {
+      "type": "string",
+      "title": "Google カレンダー MCP の Client ID",
+      "description": "Google Cloud で作った OAuth クライアントの Client ID（…apps.googleusercontent.com）。空のままなら、環境変数か setup で保存した値を使います",
+      "required": false
+    },
+    "calendar_client_secret": {
+      "type": "string",
+      "title": "Google カレンダー MCP の Client Secret",
+      "description": "同じ OAuth クライアントの Client Secret（画面に出ず、安全な保管先に入ります）",
+      "sensitive": true,
+      "required": false
+    }
+  }
 }
