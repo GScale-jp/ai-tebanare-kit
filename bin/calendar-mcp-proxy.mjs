@@ -82,8 +82,11 @@ async function tokenRequest(params) {
     /* JSON でない応答 */
   }
   if (!res.ok || !body.access_token) {
-    // Client Secret や鍵は応答に含まれないが、念のため本文は 200 字までにする。
-    throw new Error(`トークンの取得に失敗しました（HTTP ${res.status}）: ${body.error_description || body.error || text.slice(0, 200)}`);
+    // 応答に秘密が入っていても外へ出さない: 送った値を伏せ、200 字までにする。
+    const secrets = [clientSecret(), params.refresh_token, params.code, params.code_verifier].filter((v) => v && v.length >= 4);
+    let detail = String(body.error_description || body.error || text).slice(0, 200);
+    for (const v of secrets) detail = detail.split(v).join('***');
+    throw new Error(`トークンの取得に失敗しました（HTTP ${res.status}）: ${detail}`);
   }
   return body;
 }
@@ -325,8 +328,10 @@ async function readResponse(res, msg, sink = out) {
     for (const m of Array.isArray(obj) ? obj : [obj]) {
       if (msg.method === 'initialize' && m.result?.protocolVersion) protocolVersion = m.result.protocolVersion;
       sink(m);
+      if (m.id !== undefined && m.id === msg.id && (m.result !== undefined || m.error !== undefined)) answered = true;
     }
   };
+  let answered = false;
   const type = res.headers.get('content-type') || '';
   if (type.includes('text/event-stream')) {
     const dec = new TextDecoder();
@@ -339,6 +344,7 @@ async function readResponse(res, msg, sink = out) {
         buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
         const data = ev.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).replace(/^ /, '')).join('\n');
         if (data) handle(JSON.parse(data));
+        if (answered) return; // 応答が揃えば、ストリームが閉じなくても読み終える
       }
     }
   } else {
@@ -347,21 +353,35 @@ async function readResponse(res, msg, sink = out) {
   }
 }
 
-// ログインが済んだあと、本物のサーバーと initialize して、道具へ「ツールが増えた」と知らせる。
+// 本物のサーバーと initialize して、セッションを作る。
+let sessionRefresh = null; // このセッションを作ったときのログイン（refresh token）
+async function initRemote(token) {
+  const init = { jsonrpc: '2.0', id: 'proxy-init', method: 'initialize', params: clientInit || { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'calendar-mcp-proxy', version: '1.0.0' } } };
+  sessionId = null;
+  const res = await post(init, token);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  sessionId = res.headers.get('mcp-session-id') || null;
+  await readResponse(res, init, () => {});
+  await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, token);
+  sessionRefresh = loadToken()?.refresh_token || null;
+  remoteReady = true;
+}
+
+// ログインが済んだあと、道具へ「ツールが増えた」と知らせる。
 async function activate() {
   try {
-    const token = await accessToken(true);
-    const init = { jsonrpc: '2.0', id: 'proxy-init', method: 'initialize', params: clientInit || { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'calendar-mcp-proxy', version: '1.0.0' } } };
-    const res = await post(init, token);
-    sessionId = res.headers.get('mcp-session-id') || sessionId;
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    await readResponse(res, init, () => {});
-    await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, token);
-    remoteReady = true;
+    await initRemote(await accessToken(true));
     out({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
   } catch (e) {
     err(`ログイン後の接続に失敗しました。道具を起動し直してください: ${e.message}`);
   }
+}
+
+// 認証が通らなくなったら、ログイン案内だけの状態に戻す（calendar_login を呼べるようにする）。
+function backToLoggedOut() {
+  remoteReady = false;
+  sessionId = null;
+  out({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
 }
 
 async function forward(msg) {
@@ -374,7 +394,13 @@ async function forward(msg) {
   }
   if (!token || (!remoteReady && msg.method !== 'initialize')) return localReply(msg);
   try {
+    // 別の道具でログインし直されていたら、新しいログインでセッションを作り直す。
+    if (remoteReady && msg.method !== 'initialize' && sessionRefresh !== (loadToken()?.refresh_token || null)) await initRemote(token);
     let res = await post(msg, token);
+    if (res.status === 404 && sessionId && msg.method !== 'initialize') {
+      await initRemote(token); // セッションが切れたとき
+      res = await post(msg, token);
+    }
     if (res.status === 401) {
       token = await accessToken(true);
       res = await post(msg, token);
@@ -382,11 +408,16 @@ async function forward(msg) {
     if (msg.method === 'initialize') {
       sessionId = res.headers.get('mcp-session-id') || sessionId;
       remoteReady = res.ok;
+      if (res.ok) sessionRefresh = loadToken()?.refresh_token || null;
     }
     if (res.status === 202 || res.status === 204) return;
     if (!res.ok) {
       const text = (await res.text()).slice(0, 300);
-      return emitError(msg, res.status === 401 ? '認証に失敗しました。calendar_login で、もう一度ログインしてください（HTTP 401）' : `カレンダーの MCP がエラーを返しました（HTTP ${res.status}）: ${text}`);
+      if (res.status === 401) {
+        emitError(msg, '認証に失敗しました。calendar_login ツールで、もう一度ログインしてください（HTTP 401）');
+        return backToLoggedOut();
+      }
+      return emitError(msg, `カレンダーの MCP がエラーを返しました（HTTP ${res.status}）: ${text}`);
     }
     await readResponse(res, msg);
   } catch (e) {
@@ -397,6 +428,7 @@ async function forward(msg) {
 function serve() {
   const rl = readline.createInterface({ input: process.stdin });
   const pending = new Set();
+  let initDone = Promise.resolve(); // initialize が終わるまで、ほかの要求は待たせる
   rl.on('line', (line) => {
     if (!line.trim()) return;
     let msg;
@@ -405,7 +437,8 @@ function serve() {
     } catch {
       return err('JSON として読めない入力を無視しました。');
     }
-    const p = forward(msg).finally(() => pending.delete(p));
+    const p = (msg.method === 'initialize' ? forward(msg) : initDone.then(() => forward(msg))).finally(() => pending.delete(p));
+    if (msg.method === 'initialize') initDone = p.catch(() => {});
     pending.add(p);
   });
   rl.on('close', () => Promise.allSettled([...pending]).then(() => process.exit(0)));

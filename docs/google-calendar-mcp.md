@@ -110,7 +110,7 @@ Client ID と Client Secret を渡す方法は、道具によって違います�
 
 「このアプリは Google で確認されていません」と出たら、自分で作ったアプリなので、「詳細」から続行できます。許可の画面では、カレンダーの予定を見る・作る・変える許可が求められます。
 
-状態は `node <キット>/bin/calendar-mcp-proxy.mjs status`、`bash install/install.sh --check` の「Google カレンダー MCP」の行で見られます（○ は登録済みでログイン済み、△ は登録済みで未ログイン）。ログアウトは `node <キット>/bin/calendar-mcp-proxy.mjs logout` です。
+状態は `node <キット>/bin/calendar-mcp-proxy.mjs status`、`bash install/install.sh --check` の「Google カレンダー MCP」の行で見られます（○ は登録済みでログイン情報あり、△ は登録済みでログイン情報なし。実際につながるかは次の「4.」で確かめます）。ログアウトは `node <キット>/bin/calendar-mcp-proxy.mjs logout` です。
 
 ## 4. つながったか確かめる
 
