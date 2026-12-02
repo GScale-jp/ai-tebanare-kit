@@ -92,13 +92,18 @@ if "$dry"; then say '--dry-run: 何も変更しません。次の登録を行い
 setup_codex() {
   local home=${CODEX_HOME:-$HOME/.codex} config
   config=$home/config.toml
-  if [[ -f $config ]] && grep -q "^\[mcp_servers\.$NAME\]" "$config"; then
+  if [[ -f $config ]] && grep -Eq "^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*[\"']?$NAME[\"']?[[:space:]]*(\.|\])" "$config"; then
     say "Codex: すでに $NAME が登録されています（直すなら codex mcp remove $NAME のあとにやり直し）。"
     return 0
   fi
   say "Codex: $config に $NAME を追記します（Client Secret はこのファイルに平文で入るので、共有しないでください）。"
   if "$dry"; then return 0; fi
   mkdir -p "$home"
+  # 既存ファイルの権限が広くても、秘密を書く前に 600 にする。追記の前に元の内容を控える。
+  touch "$config"
+  chmod 600 "$config"
+  cp -p "$config" "$config.bak-calendar-mcp"
+  chmod 600 "$config.bak-calendar-mcp"
   {
     printf '\n[mcp_servers.%s]\nurl = "%s"\n' "$NAME" "$URL"
     printf 'scopes = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.events.freebusy", "https://www.googleapis.com/auth/calendar.events.readonly", "offline_access"]\n'
@@ -141,8 +146,11 @@ setup_agy() {
     c.mcpServers = c.mcpServers || {};
     if (c.mcpServers[name]) { console.log("Antigravity: すでに " + name + " が登録されています（直すなら " + file + " の " + name + " を消してからやり直し）。"); process.exit(0); }
     c.mcpServers[name] = { serverUrl: url, oauth: { clientId: process.env.AGY_ID, clientSecret: process.env.AGY_SECRET } };
-    fs.writeFileSync(file, JSON.stringify(c, null, 2) + "\n", { mode: 0o600 });
-    fs.chmodSync(file, 0o600);
+    if (fs.existsSync(file)) { fs.copyFileSync(file, file + ".bak-calendar-mcp"); fs.chmodSync(file + ".bak-calendar-mcp", 0o600); }
+    const tmp = file + ".tmp-calendar-mcp";
+    fs.writeFileSync(tmp, JSON.stringify(c, null, 2) + "\n", { mode: 0o600 });
+    fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, file);
     console.log("Antigravity: " + file + " に " + name + " を書きました（Client Secret を含むので共有しないでください）。");
   ' "$file" "$NAME" "$URL" || die 'Antigravity の設定を書けませんでした。'
   say 'Antigravity: 次に agy を起動し、/mcp から calendar を選んで Authenticate し、表示されたコードを貼ってください。'

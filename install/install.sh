@@ -77,9 +77,9 @@ is_installed() {
 # Google カレンダーの MCP（必須）が、使う道具に登録済みかを設定ファイルで見る（CLI は呼ばず、HOME を変えない）。
 calendar_mcp_registered() {
   case "$1" in
-    codex) grep -qs '^\[mcp_servers\.calendar\]' "${CODEX_HOME:-$HOME/.codex}/config.toml" ;;
-    claude) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(c.mcpServers&&c.mcpServers.calendar?0:1)' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null ;;
-    agy) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(c.mcpServers&&c.mcpServers.calendar?0:1)' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null ;;
+    codex) grep -Eqs '^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*["'"'"']?calendar["'"'"']?[[:space:]]*(\.|\])' "${CODEX_HOME:-$HOME/.codex}/config.toml" && grep -qs 'calendarmcp\.googleapis\.com' "${CODEX_HOME:-$HOME/.codex}/config.toml" ;;
+    claude) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null ;;
+    agy) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null ;;
   esac
 }
 
