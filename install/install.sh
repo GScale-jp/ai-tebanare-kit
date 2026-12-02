@@ -74,11 +74,35 @@ is_installed() {
   esac
 }
 
+# Google カレンダーの MCP（必須）が、使う道具に登録済みかを設定ファイルで見る（CLI は呼ばず、HOME を変えない）。
+calendar_mcp_registered() {
+  case "$1" in
+    codex) grep -qs '^\[mcp_servers\.calendar\]' "${CODEX_HOME:-$HOME/.codex}/config.toml" ;;
+    claude) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(c.mcpServers&&c.mcpServers.calendar?0:1)' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null ;;
+    agy) has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(c.mcpServers&&c.mcpServers.calendar?0:1)' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null ;;
+  esac
+}
+
+calendar_mcp_rows() {
+  local tool shown=false
+  for tool in codex claude agy; do
+    is_installed "$tool" || continue
+    shown=true
+    if calendar_mcp_registered "$tool"; then
+      printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み（必須。ログイン済みかは ${tool} で確認）"
+    else
+      printf '%-24s %s\n' "Google カレンダー MCP" "× ${tool} に未登録（必須。次: bash scripts/calendar-mcp-setup.sh --tool ${tool}）"
+    fi
+  done
+  "$shown" || printf '%-24s %s\n' "Google カレンダー MCP" '× 使う AI の道具が未検出（必須。先に道具を入れてから scripts/calendar-mcp-setup.sh）'
+}
+
 if "$check"; then
   printf '%-24s %s\n' '道具' '点検結果'
   printf '%-24s %s\n' 'OS' "$(os_label)"
   if [[ $os == Darwin ]]; then pkg=brew; else pkg=apt-get; fi
   for tool in "$pkg" git gh node npm npx codex claude agy gcloud op 'Playwright Chromium'; do check_row "$tool"; done
+  calendar_mcp_rows
   exit 0
 fi
 

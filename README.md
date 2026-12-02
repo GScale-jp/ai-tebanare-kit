@@ -46,6 +46,12 @@ bash install/install.sh
 
 スキルは、AIが毎回読み直せる手順書です。インストーラーは元ファイルを指すリンクを `~/.agents/skills` と `~/.claude/skills` に作ります。同名の既存ファイル・ディレクトリは残します。キットは使い続ける場所に置き、移動後に古いリンクが残った場合はリンク先を確認してから付け直してください。`~/.codex/skills` は公式ページに記載がなく、要確認です。既にこのディレクトリがある旧環境で必要な場合だけ `--also-codex-legacy` を付けます。既定では二重に見つからないようにします。[Codexのスキル配置](https://learn.chatgpt.com/docs/build-skills)
 
+### 必須: Google カレンダーの MCP をつなぐ
+
+秘書AI（[hisho-calendar](skills/hisho-calendar/SKILL.md)）が Google カレンダーに予定を書くために、Google の公式リモート MCP サーバー（カレンダー）をつなぎます。MCP は、AI が外のサービスを使うための共通の接続口です。つながっていないと、秘書AI は予定案の表と .ics ファイルまでしか作れません。
+
+手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。流れは、①Google Cloud で OAuth クライアントを作る（Client ID と Client Secret が出ます）、②`bash scripts/calendar-mcp-setup.sh` で使う道具に登録する、③ブラウザでログインする、④つながったか確かめる、の4つです。`bash install/install.sh --check` の「Google カレンダー MCP」の行が ○ になれば登録は済んでいます。個人の Google アカウントでやってください。
+
 ## Google Cloud クレジット（当日配布）
 
 勉強会の当日に配るクレジット（1人 $5）で、自分の Google Cloud プロジェクトから Vertex AI の Gemini を呼べます。受け取りリンクは会場で配るため、このリポジトリには載せていません。

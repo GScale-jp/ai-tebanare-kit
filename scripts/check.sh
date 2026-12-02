@@ -76,6 +76,11 @@ gcp_preview=$(bash scripts/gcp-credit-setup.sh --dry-run)
 [[ $gcp_preview == *'請求先'*'につなぎます'* ]] || fail 'gcp-credit-setup.sh の確認文が表示されません。'
 printf 'GCP クレジット: setup の --dry-run を確認\n'
 
+cal_preview=$(CODEX_HOME=$(mktemp -d) bash scripts/calendar-mcp-setup.sh --dry-run --tool codex --tool claude --tool agy)
+[[ $cal_preview == *'http://127.0.0.1:8766/callback'* && $cal_preview == *'http://localhost:8765/callback'* && $cal_preview == *'https://antigravity.google/oauth-callback'* ]] ||
+  fail 'calendar-mcp-setup.sh の --dry-run がリダイレクト URI を表示しません。'
+printf 'Google カレンダー MCP: setup の --dry-run を確認\n'
+
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir "$scratch/home" "$scratch/案件 & 練習"
