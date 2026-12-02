@@ -12,6 +12,18 @@ for file in skills/*/SKILL.md; do
   skill_count=$((skill_count + 1))
   skill_dir=${file%/SKILL.md}
   skill=${skill_dir##*/}
+  if [[ $skill == kurejitto-junbi ]]; then
+    # 教材の対応が無い道具のスキル。冒頭の設定だけ確かめる。
+    awk -v skill="$skill" '
+      NR == 1 { if ($0 != "---") exit 1; next }
+      $0 == "---" { closed = 1; exit }
+      /^name:[[:space:]]*/ { if ($0 != "name: " skill) exit 1; names++ }
+      /^description:[[:space:]]*[^[:space:]]/ { descriptions++ }
+      END { if (!closed || names != 1 || descriptions != 1) exit 1 }
+    ' "$file" || fail "$file の冒頭の設定に誤りがあります。"
+    printf 'スキル: %s\n' "$skill"
+    continue
+  fi
   case "$skill" in
     hisho-calendar) lessons=02,10 ;;
     henshin-shitagaki) lessons=02 ;;
@@ -43,7 +55,7 @@ for file in skills/*/SKILL.md; do
   [[ $headings == "$expected_headings" ]] || fail "$lesson の見出しまたは順序が違います。"
   printf 'スキル・教材: %s\n' "$skill"
 done
-[[ $skill_count -eq 5 ]] || fail '必要なスキルが揃っていません。'
+[[ $skill_count -eq 6 ]] || fail '必要なスキルが揃っていません。'
 
 shell_files=()
 while IFS= read -r -d '' file; do
@@ -61,6 +73,7 @@ fi
 gcp_preview=$(bash scripts/gcp-credit-setup.sh --dry-run)
 [[ $gcp_preview == *'gcloud billing budgets create'* && $gcp_preview == *':generateContent'* ]] ||
   fail 'gcp-credit-setup.sh の --dry-run が最後まで表示されません。'
+[[ $gcp_preview == *'請求先'*'につなぎます'* ]] || fail 'gcp-credit-setup.sh の確認文が表示されません。'
 printf 'GCP クレジット: setup の --dry-run を確認\n'
 
 scratch=$(mktemp -d)

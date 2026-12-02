@@ -48,7 +48,17 @@ bash install/install.sh
 
 ## Google Cloud クレジット（当日配布）
 
-勉強会の当日に配るクレジット（1人 $5）で、自分の Google Cloud プロジェクトから Vertex AI の Gemini を呼べます。受け取りリンクは会場で配るため、このリポジトリには載せていません。手順は [docs/google-cloud-credit.md](docs/google-cloud-credit.md) です。準備は `bash scripts/gcp-credit-setup.sh`、終わったら `bash scripts/gcp-credit-cleanup.sh` で止めます。
+勉強会の当日に配るクレジット（1人 $5）で、自分の Google Cloud プロジェクトから Vertex AI の Gemini を呼べます。受け取りリンクは会場で配るため、このリポジトリには載せていません。
+
+リンクを開いてクレジットを受け取ったら、キットのフォルダで AI（Codex・Claude Code・Antigravity）にこう頼みます。
+
+> Google Cloud のクレジットの準備をして
+
+終わったら、こう頼みます。
+
+> クレジットの片付けをして
+
+スキルは [kurejitto-junbi](skills/kurejitto-junbi/SKILL.md) です。手で実行する方法と、詰まったときの表は [docs/google-cloud-credit.md](docs/google-cloud-credit.md) にあります。
 
 ## 4部で試すこと
 
