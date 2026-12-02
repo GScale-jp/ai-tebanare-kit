@@ -3,12 +3,13 @@
 // Claude Code・Codex・Antigravity のプラグインが、同じこのファイルを MCP サーバーとして起動する。
 //
 //   node calendar-mcp-proxy.mjs          MCP サーバーとして動く（AI の道具が起動する）
+//   node calendar-mcp-proxy.mjs setup    Client ID と Client Secret を保存する（環境変数を使わない人向け）
 //   node calendar-mcp-proxy.mjs login    ブラウザで Google にログインする（最初に1回）
 //   node calendar-mcp-proxy.mjs status   ログイン済みかを表示する
 //   node calendar-mcp-proxy.mjs logout   保存したログイン情報を消す
 //
-// Client ID と Client Secret は環境変数 CALENDAR_MCP_CLIENT_ID・CALENDAR_MCP_CLIENT_SECRET で受ける。
-// ファイルにも標準出力にも書かない。ログイン情報（更新用の鍵）は本人だけが読める権限（600）の
+// Client ID と Client Secret は、環境変数 CALENDAR_MCP_CLIENT_ID・CALENDAR_MCP_CLIENT_SECRET か、
+// setup で保存したファイル（本人だけが読める権限）から読む。標準出力には書かない。ログイン情報（更新用の鍵）は本人だけが読める権限（600）の
 // ファイルに保存する。依存パッケージは無い（Node.js 18 以上）。
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -35,8 +36,17 @@ const TOKEN_FILE =
   path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'ai-tebanare-kit', 'calendar-mcp-token.json');
 const SELF = path.resolve(new URL(import.meta.url).pathname);
 
-const clientId = () => (env.CALENDAR_MCP_CLIENT_ID || '').trim();
-const clientSecret = () => (env.CALENDAR_MCP_CLIENT_SECRET || '').trim();
+const CLIENT_FILE = env.CALENDAR_MCP_CLIENT_FILE || path.join(path.dirname(TOKEN_FILE), 'calendar-mcp-client.json');
+// 環境変数を先に見て、無ければ setup で保存したファイルを見る。
+function savedClient() {
+  try {
+    return JSON.parse(fs.readFileSync(CLIENT_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+const clientId = () => (env.CALENDAR_MCP_CLIENT_ID || savedClient().client_id || '').trim();
+const clientSecret = () => (env.CALENDAR_MCP_CLIENT_SECRET || savedClient().client_secret || '').trim();
 const err = (...a) => process.stderr.write(a.join(' ') + '\n');
 
 // ---- ログイン情報の保存 ------------------------------------------------
@@ -95,6 +105,40 @@ async function accessTokenOnce(force) {
   return cached.access_token;
 }
 
+// ---- setup（Client ID と Client Secret を、本人だけが読めるファイルに保存する）----
+async function ask(question, hidden) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stderr, terminal: true });
+  if (hidden) {
+    rl._writeToOutput = (t) => {
+      if (t.startsWith(question)) process.stderr.write(question);
+    };
+  }
+  const answer = await new Promise((r) => rl.question(question, r));
+  rl.close();
+  if (hidden) process.stderr.write('\n');
+  return answer.trim();
+}
+async function setup() {
+  if (!process.stdin.isTTY) {
+    err('失敗: setup はターミナルで実行してください。');
+    process.exit(2);
+  }
+  const id = await ask('Client ID: ', false);
+  const secret = await ask('Client Secret（入力は画面に出ません）: ', true);
+  if (!id || !secret) {
+    err('失敗: Client ID と Client Secret の両方が必要です。');
+    process.exit(2);
+  }
+  if (!id.endsWith('.apps.googleusercontent.com')) err('注意: Client ID の末尾が .apps.googleusercontent.com ではありません。Client Secret と取り違えていないか確かめてください。');
+  fs.mkdirSync(path.dirname(CLIENT_FILE), { recursive: true, mode: 0o700 });
+  const tmp = `${CLIENT_FILE}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify({ client_id: id, client_secret: secret }) + '\n', { mode: 0o600 });
+  fs.chmodSync(tmp, 0o600);
+  fs.renameSync(tmp, CLIENT_FILE);
+  err(`保存しました（本人だけが読める権限）: ${CLIENT_FILE}`);
+  err('続けて login を実行してください。');
+}
+
 // ---- login -------------------------------------------------------------
 function openBrowser(url) {
   const cmd = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
@@ -111,7 +155,7 @@ function openBrowser(url) {
 let activeLogin = null;
 function startLogin() {
   if (!clientId() || !clientSecret()) {
-    throw new Error('環境変数 CALENDAR_MCP_CLIENT_ID と CALENDAR_MCP_CLIENT_SECRET が設定されていません。手順は docs/google-calendar-mcp.md にあります。');
+    throw new Error('Client ID と Client Secret が見つかりません。環境変数 CALENDAR_MCP_CLIENT_ID・CALENDAR_MCP_CLIENT_SECRET を設定するか、`node "'+SELF+'" setup` を実行してください。手順は docs/google-calendar-mcp.md にあります。');
   }
   if (activeLogin) return activeLogin;
   const verifier = crypto.randomBytes(48).toString('base64url');
@@ -363,7 +407,8 @@ function serve() {
 // ---- 入口 -------------------------------------------------------------
 const cmd = process.argv[2];
 try {
-  if (cmd === 'login') await login();
+  if (cmd === 'setup') await setup();
+  else if (cmd === 'login') await login();
   else if (cmd === 'status') {
     const t = loadToken();
     console.log(t ? `ログイン済み（${TOKEN_FILE}）` : '未ログイン');
@@ -373,7 +418,7 @@ try {
     console.log('ログイン情報を消しました。');
   } else if (cmd === undefined) serve();
   else {
-    err('使い方: calendar-mcp-proxy.mjs [login|status|logout]');
+    err('使い方: calendar-mcp-proxy.mjs [setup|login|status|logout]');
     process.exit(2);
   }
 } catch (e) {

@@ -10,7 +10,7 @@
 
 ## プラグインとして入れる
 
-使うAIに合わせて、次のコマンドを実行します。スキル5本が入ります（キットの `install.sh` を使う方法は、次の「事前準備」にそのまま残しています）。
+使うAIに合わせて、次のコマンドを実行します。スキルと、Google カレンダーの MCP（`calendar`）が入ります（キットの `install.sh` を使う方法は、次の「事前準備」にそのまま残しています）。
 
 Claude Code（Claude Code の中で実行）:
 
@@ -32,6 +32,8 @@ Antigravity（ターミナルで実行）:
 agy plugin install https://github.com/GScale-jp/ai-tebanare-kit
 ```
 
+入れたあとに、Google Cloud の許可証（Client ID と Client Secret）を渡してログインします。手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) の「3. 値を渡してログインする」です。Node.js 18 以上が要ります。
+
 外すときは、Claude Code は `/plugin uninstall ai-tebanare-kit@gscale-kits`、Codex は `codex plugin remove ai-tebanare-kit@gscale-kits`、Antigravity は `agy plugin uninstall ai-tebanare-kit` です。
 
 ## 事前準備
@@ -50,7 +52,7 @@ bash install/install.sh
 
 秘書AI（[hisho-calendar](skills/hisho-calendar/SKILL.md)）が Google カレンダーに予定を書くために、Google の公式リモート MCP サーバー（カレンダー）をつなぎます。MCP は、AI が外のサービスを使うための共通の接続口です。つながっていないと、秘書AI は予定案の表と .ics ファイルまでしか作れません。
 
-手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。流れは、①Google Cloud で OAuth クライアントを作る（Client ID と Client Secret が出ます）、②`bash scripts/calendar-mcp-setup.sh` で使う道具に登録する、③ブラウザでログインする、④つながったか確かめる、の4つです。`bash install/install.sh --check` の「Google カレンダー MCP」の行が ○ になれば登録は済んでいます。個人の Google アカウントでやってください。
+手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。流れは、①Google Cloud で OAuth クライアントを作る（Client ID と Client Secret が出ます）、②使う道具にこのキットのプラグインを入れる（上の「プラグインとして入れる」。`calendar` が一緒に入ります）、③Client ID と Client Secret を渡して、ブラウザでログインする、④つながったか確かめる、の4つです。`bash install/install.sh --check` の「Google カレンダー MCP」の行が ○ になれば、登録もログインも済んでいます。個人の Google アカウントでやってください。
 
 ## Google Cloud クレジット（当日配布）
 

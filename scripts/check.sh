@@ -139,4 +139,14 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' skills/hisho-calendar/gas/appsscript.json
   printf 'GAS: コードと実行設定の構文を確認\n'
 fi
+if command -v node >/dev/null 2>&1; then
+  # カレンダー MCP の中継: 構文、プラグイン定義の JSON、未ログイン時にログインの案内ツールが見えること。
+  node --check bin/calendar-mcp-proxy.mjs
+  node -e 'for (const p of process.argv.slice(1)) JSON.parse(require("fs").readFileSync(p, "utf8"))' .mcp.json mcp_config.json .codex-plugin/mcp.json .claude-plugin/plugin.json ||
+    fail 'カレンダー MCP のプラグイン定義が JSON として読めません。'
+  proxy_out=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
+    CALENDAR_MCP_TOKEN_FILE="$scratch/none/token.json" CALENDAR_MCP_CLIENT_FILE="$scratch/none/client.json" CALENDAR_MCP_CLIENT_ID='' CALENDAR_MCP_CLIENT_SECRET='' node bin/calendar-mcp-proxy.mjs)
+  [[ $proxy_out == *calendar_login* ]] || fail 'カレンダー MCP の中継が、未ログイン時にログインの案内を返しません。'
+  printf 'Google カレンダー MCP: 中継の構文・定義・未ログイン時の応答を確認\n'
+fi
 printf '点検完了\n'

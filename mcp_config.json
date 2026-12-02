@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "calendar": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/bin/calendar-mcp-proxy.mjs"]
+    }
+  }
+}
