@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "calendar": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/calendar-mcp-proxy.mjs"],
+      "env": {
+        "CALENDAR_MCP_CLIENT_ID": "${user_config.calendar_client_id}",
+        "CALENDAR_MCP_CLIENT_SECRET": "${user_config.calendar_client_secret}"
+      }
+    }
+  }
+}
