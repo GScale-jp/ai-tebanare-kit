@@ -46,6 +46,10 @@ bash install/install.sh
 
 スキルは、AIが毎回読み直せる手順書です。インストーラーは元ファイルを指すリンクを `~/.agents/skills` と `~/.claude/skills` に作ります。同名の既存ファイル・ディレクトリは残します。キットは使い続ける場所に置き、移動後に古いリンクが残った場合はリンク先を確認してから付け直してください。`~/.codex/skills` は公式ページに記載がなく、要確認です。既にこのディレクトリがある旧環境で必要な場合だけ `--also-codex-legacy` を付けます。既定では二重に見つからないようにします。[Codexのスキル配置](https://learn.chatgpt.com/docs/build-skills)
 
+## Google Cloud クレジット（当日配布）
+
+勉強会の当日に配るクレジット（1人 $5）で、自分の Google Cloud プロジェクトから Vertex AI の Gemini を呼べます。受け取りリンクは会場で配るため、このリポジトリには載せていません。手順は [docs/google-cloud-credit.md](docs/google-cloud-credit.md) です。準備は `bash scripts/gcp-credit-setup.sh`、終わったら `bash scripts/gcp-credit-cleanup.sh` で止めます。
+
 ## 4部で試すこと
 
 | 部 | スキル | その場で作るもの |

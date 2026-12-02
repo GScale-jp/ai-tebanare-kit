@@ -58,6 +58,11 @@ else
   printf 'ShellCheck: 未導入のため省略（Bash構文は確認済み）\n'
 fi
 
+gcp_preview=$(bash scripts/gcp-credit-setup.sh --dry-run)
+[[ $gcp_preview == *'gcloud billing budgets create'* && $gcp_preview == *':generateContent'* ]] ||
+  fail 'gcp-credit-setup.sh の --dry-run が最後まで表示されません。'
+printf 'GCP クレジット: setup の --dry-run を確認\n'
+
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir "$scratch/home" "$scratch/案件 & 練習"
