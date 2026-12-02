@@ -60,6 +60,12 @@ run() {
   "$@"
 }
 
+# 失敗したときだけ案内を足して実行する（set -e でも案内が出る）。
+run_hint() {
+  local hint=$1; shift
+  run "$@" || { printf '案内: %s\n' "$hint" >&2; return 1; }
+}
+
 # 既定は「はい」。Enter だけでも進む。
 confirm() {
   "$yes" && return 0
@@ -173,7 +179,7 @@ confirm 'この請求先でよいですか' || die '中止しました。'
 
 # --- 5. プロジェクト ---
 if [[ $created == yes ]]; then
-  run gcloud projects create "$project" --name="tebanare-kit"
+  run_hint 'プロジェクトの作成か請求先へのつなぎに失敗した場合、会社の Google Workspace のアカウントで管理者の設定により止められていることがあるので、個人の Gmail アカウントで gcloud auth login からやり直してください。' gcloud projects create "$project" --name="tebanare-kit"
 else
   if ! "$dry"; then
     gcloud projects describe "$project" --format='value(projectId)' >/dev/null 2>&1 ||
@@ -197,7 +203,7 @@ fi
 
 # --- 6. 請求先をつなぐ ---
 if ! "$skip_billing"; then
-  run gcloud billing projects link "$project" --billing-account="$billing"
+  run_hint 'プロジェクトの作成か請求先へのつなぎに失敗した場合、会社の Google Workspace のアカウントで管理者の設定により止められていることがあるので、個人の Gmail アカウントで gcloud auth login からやり直してください。' gcloud billing projects link "$project" --billing-account="$billing"
 fi
 
 # --- 7. API の有効化 ---

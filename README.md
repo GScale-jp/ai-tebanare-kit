@@ -52,6 +52,10 @@ bash install/install.sh
 
 クレジットカードの登録は要りません。会場で配るリンクから受け取ると、$5 のクレジットが入った請求先が自分の Google アカウントにでき、カードを登録していないので自分のお金は払われません。プロジェクト・請求先・Vertex AI などの言葉の意味は[はじめに知っておくこと](docs/google-cloud-credit.md#はじめに知っておくこと)で説明しています。
 
+ふだん使っている Gmail・Google ドライブ・Gemini アプリと Google Cloud は、同じ Google アカウントでログインしますが別のサービスで、支払いも別です。今回の $5 のクレジットは Google Cloud の請求先にだけ入り、Gemini アプリの有料プランや Google Workspace の支払いには使えません。詳しくは [Google と Google Cloud の違い](docs/google-cloud-credit.md#google-と-google-cloud-の違い) を見てください。
+
+会社の Google Workspace のアカウントで、管理者の設定によって権限のエラーが出たときは、個人の Gmail アカウントでやり直してください（詳しくは [会社の Google Workspace のアカウントで使うとき](docs/google-cloud-credit.md#会社の-google-workspace-のアカウントで使うとき)）。
+
 リンクを開いてクレジットを受け取ったら、キットのフォルダで AI（Codex・Claude Code・Antigravity）にこう頼みます。
 
 > Google Cloud のクレジットの準備をして
