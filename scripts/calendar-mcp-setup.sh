@@ -92,7 +92,7 @@ if "$dry"; then say '--dry-run: 何も変更しません。次の登録を行い
 setup_codex() {
   local home=${CODEX_HOME:-$HOME/.codex} config
   config=$home/config.toml
-  if [[ -f $config ]] && grep -Eq "^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*[\"']?$NAME[\"']?[[:space:]]*(\.|\])" "$config"; then
+  if [[ -f $config ]] && grep -Eq "^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*[\"']?${NAME}[\"']?[[:space:]]*(\.|\])" "$config"; then
     say "Codex: すでに $NAME が登録されています（直すなら codex mcp remove $NAME のあとにやり直し）。"
     return 0
   fi
