@@ -165,7 +165,7 @@ fi
 if "$skip_billing"; then
   plan="${plan}請求先はつながずに進めます。"
 else
-  plan="${plan}請求先「${billing_name}」につなぎます（課金の対象になります）。"
+  plan="${plan}請求先「${billing_name}」につなぎます（そのプロジェクトで使った分が請求先から引かれます）。"
 fi
 say "$plan"
 say "Vertex AI を有効にし、\$${budget_usd} 相当の予算アラートを付けて、Gemini を1回呼びます。"
