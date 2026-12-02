@@ -181,7 +181,7 @@ function startLogin() {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      server.close();
+      for (const sv of servers) sv.close();
       fn(v);
     };
     take = (u) => {
@@ -192,7 +192,7 @@ function startLogin() {
       finish(resolve, q.get('code'));
       return null;
     };
-    const server = http.createServer((req, res) => {
+    const handler = (req, res) => {
       const u = new URL(req.url, `http://localhost:${CALLBACK_PORT}`);
       if (u.pathname !== '/callback') {
         res.writeHead(404).end();
@@ -202,9 +202,16 @@ function startLogin() {
       res.writeHead(problem ? 400 : 200, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end(problem ? `ログインに失敗しました: ${problem}` : 'ログインできました。この画面を閉じて、AI の道具に戻ってください。');
       if (problem) finish(reject, new Error(problem));
+    };
+    // 同じパソコンからの接続だけを受ける（localhost が IPv4 と IPv6 のどちらでも届くよう、両方で待つ）。
+    const servers = ['127.0.0.1', '::1'].map((host) => {
+      const sv = http.createServer(handler);
+      sv.on('error', (e) => {
+        if (host === '127.0.0.1') finish(reject, new Error(`ポート ${CALLBACK_PORT} を使えません（${e.code}）。CALENDAR_MCP_CALLBACK_PORT で別の番号にし、許可証のリダイレクト URI も同じ番号にしてください。`));
+      });
+      sv.listen(CALLBACK_PORT, host);
+      return sv;
     });
-    server.on('error', (e) => finish(reject, new Error(`ポート ${CALLBACK_PORT} を使えません（${e.code}）。CALENDAR_MCP_CALLBACK_PORT で別の番号にし、許可証のリダイレクト URI も同じ番号にしてください。`)));
-    server.listen(CALLBACK_PORT);
     const timer = setTimeout(() => finish(reject, new Error('5分たったので、ログインを中止しました。')), 300_000);
     timer.unref?.();
   });
