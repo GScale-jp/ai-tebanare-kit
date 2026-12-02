@@ -106,7 +106,7 @@ calendar_mcp_rows() {
       if calendar_mcp_logged_in; then
         printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み・ログイン済み（必須）"
       else
-        printf '%-24s %s\n' "Google カレンダー MCP" "△ ${tool} に登録済み・未ログイン（必須。次: docs/google-calendar-mcp.md の「3. ログインする」）"
+        printf '%-24s %s\n' "Google カレンダー MCP" "△ ${tool} に登録済み・未ログイン（必須。次: docs/google-calendar-mcp.md の「3. 値を渡してログインする」）"
       fi
     else
       printf '%-24s %s\n' "Google カレンダー MCP" "× ${tool} に未登録（必須。次: ${tool} にこのキットのプラグインを入れる。README の「プラグインとして入れる」）"
