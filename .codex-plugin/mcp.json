@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "calendar": {
+      "command": "node",
+      "args": ["./bin/calendar-mcp-proxy.mjs"],
+      "cwd": "./",
+      "env_vars": [
+        "CALENDAR_MCP_CLIENT_ID",
+        "CALENDAR_MCP_CLIENT_SECRET",
+        "CALENDAR_MCP_CALLBACK_PORT",
+        "CALENDAR_MCP_TOKEN_FILE",
+        "CALENDAR_MCP_URL",
+        "CALENDAR_MCP_AUTH_URL",
+        "CALENDAR_MCP_TOKEN_URL",
+        "XDG_CONFIG_HOME"
+      ]
+    }
+  }
+}
