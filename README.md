@@ -48,9 +48,9 @@ bash install/install.sh
 
 スキルは、AIが毎回読み直せる手順書です。インストーラーは元ファイルを指すリンクを `~/.agents/skills` と `~/.claude/skills` に作ります。同名の既存ファイル・ディレクトリは残します。キットは使い続ける場所に置き、移動後に古いリンクが残った場合はリンク先を確認してから付け直してください。`~/.codex/skills` は公式ページに記載がなく、要確認です。既にこのディレクトリがある旧環境で必要な場合だけ `--also-codex-legacy` を付けます。既定では二重に見つからないようにします。[Codexのスキル配置](https://learn.chatgpt.com/docs/build-skills)
 
-### 必須: Google カレンダーの MCP をつなぐ
+### 任意: Google カレンダーの MCP をつなぐ（当日は講師がデモ）
 
-秘書AI（[hisho-calendar](skills/hisho-calendar/SKILL.md)）が Google カレンダーに予定を書くために、Google の公式リモート MCP サーバー（カレンダー）をつなぎます。MCP は、AI が外のサービスを使うための共通の接続口です。つながっていないと、秘書AI は予定案の表と .ics ファイルまでしか作れません。
+秘書AI（[hisho-calendar](skills/hisho-calendar/SKILL.md)）が Google カレンダーに予定を書くために、Google の公式リモート MCP サーバー（カレンダー）をつなぎます。MCP は、AI が外のサービスを使うための共通の接続口です。つながっていなくても、予定案の表と .ics ファイルまでは MCP なしで動きます。当日は講師がつないだ状態をデモするので、自分でつなぐのは任意です（家で試したい人向けの手順です）。
 
 手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。流れは、①Google Cloud で OAuth クライアントを作る（Client ID と Client Secret が出ます）、②使う道具にこのキットのプラグインを入れる（上の「プラグインとして入れる」。`calendar` が一緒に入ります）、③Client ID と Client Secret を渡して、ブラウザでログインする、④つながったか確かめる、の4つです。`bash install/install.sh --check` の「Google カレンダー MCP」の行が ○ になれば、登録もログインも済んでいます。個人の Google アカウントでやってください。
 
@@ -58,7 +58,7 @@ bash install/install.sh
 
 勉強会の当日に配るクレジット（1人 $5）で、自分の Google Cloud プロジェクトから Vertex AI の Gemini を呼べます。受け取りリンクは会場で配るため、このリポジトリには載せていません。
 
-クレジットカードの登録は要りません。会場で配るリンクから受け取ると、$5 のクレジットが入った請求先が自分の Google アカウントにでき、カードを登録していないので自分のお金は払われません。プロジェクト・請求先・Vertex AI などの言葉の意味は[はじめに知っておくこと](docs/google-cloud-credit.md#はじめに知っておくこと)で説明しています。
+会場で配るリンクから受け取ると、$5 のクレジットが入った請求先が自分の Google アカウントにできます。カード登録の要否と、上限を超えたときの扱いは、当日18:00の受け取り画面で講師と確かめます。プロジェクト・請求先・Vertex AI などの言葉の意味は[はじめに知っておくこと](docs/google-cloud-credit.md#はじめに知っておくこと)で説明しています。
 
 ふだん使っている Gmail・Google ドライブ・Gemini アプリと Google Cloud は、同じ Google アカウントでログインしますが別のサービスで、支払いも別です。今回の $5 のクレジットは Google Cloud の請求先にだけ入り、Gemini アプリの有料プランや Google Workspace の支払いには使えません。詳しくは [Google と Google Cloud の違い](docs/google-cloud-credit.md#google-と-google-cloud-の違い) を見てください。
 
@@ -83,7 +83,7 @@ bash install/install.sh
 | ③ セキュリティ | [himitsu-1password](skills/himitsu-1password/SKILL.md) | 1Passwordの参照を使い、秘密値を画面に出さずに渡す設定 |
 | ④ 記憶の管理 | [kioku-seiri](skills/kioku-seiri/SKILL.md) | 案件の記憶と手順の修正案 |
 
-受講者は架空データから始めます。各スキルの `references/lesson.md` に先生向けの進め方があります。[家庭教師との対応](docs/tutor-mapping.md)
+受講者は架空データから始めます。各スキルの `references/lesson.md` に先生向けの進め方があります。
 
 ## 自作のMFスキルで詰まったら
 
@@ -137,9 +137,9 @@ bash harness/schedule.sh add kioku-seiri 09:00 --engine agy --weekday 1
 
 ## Windows の人（WSL2 の Ubuntu で使います）
 
-Windows では Ubuntu（WSL2）の中でキットを動かします。スクリプトは Mac と同じものです。
+Windows では Ubuntu（WSL2）の中でキットを動かします。スクリプトは Mac と同じものです。WSL2 の Ubuntu が既に動いている人は、次の 1. を飛ばして 2. から始めてください。
 
-1. PowerShell を管理者として開き、キットの `install\windows-setup.ps1` を実行します（`-Check` を付けると表だけ出ます）。入ったら再起動して Ubuntu を一度開き、ユーザー名とパスワードを決めます。キットの入手前なら、GitHub の画面で `windows-setup.ps1` を開き、中身を貼って実行しても同じです。
+1. PowerShell（Windows に入っている 5.1 でも、PowerShell 7 の `pwsh` でもかまいません）を管理者として開き、キットの `install\windows-setup.ps1` を実行します（`-Check` を付けると表だけ出ます）。入ったら再起動して Ubuntu を一度開き、ユーザー名とパスワードを決めます。キットの入手前なら、GitHub の画面で `windows-setup.ps1` を開き、中身を貼って実行しても同じです。
 2. Ubuntu を開き、`git clone https://github.com/GScale-jp/ai-tebanare-kit.git ~/ai-tebanare-kit` で取得して `cd ~/ai-tebanare-kit` します。作業は `~/` の下で行い、`/mnt/c` の下には置きません。
 3. `bash install/install.sh --check` で表を見て、足りなければ `bash install/install.sh` で入れます。
 

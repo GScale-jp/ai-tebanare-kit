@@ -1,8 +1,8 @@
-# Google カレンダーの MCP をつなぐ（必須）
+# Google カレンダーの MCP をつなぐ（任意）
 
 秘書AI（`hisho-calendar`）が Google カレンダーに予定を書けるように、Google の公式リモート MCP サーバー（カレンダー）を、使う AI の道具につなぐ手順です。MCP は、AI が外のサービスを使うための共通の接続口です。リモートは、自分のパソコンではなく Google のサーバーで動くという意味です。
 
-つなぐ前の秘書AI は、予定案の表と .ics ファイルまでしか作れません。つないだ後も、書き込むのは人が会話の中で「この行を登録して」と承認した予定だけです。
+この接続は任意です。当日は講師がつないだ状態をデモします。つながっていなくても、予定案の表と .ics ファイルまでは MCP なしで動きます。つないだ後も、書き込むのは人が会話の中で「この行を登録して」と承認した予定だけです。
 
 - 対象は個人の Google アカウントです。会社の Google Workspace のアカウントは、管理者の設定で止められていることがあります（[つまずいたとき](#つまずいたとき)）。
 - Windows の人は WSL2 の Ubuntu の中で、すべて同じ手順で進めます。
@@ -151,6 +151,6 @@ bash scripts/calendar-mcp-setup.sh
 
 ## このキットで使う範囲
 
-- 使うのはカレンダーだけです。Gmail と Google ドライブにも同じ形の公式 MCP がありますが、このキットでは必須にしていません。使いたい人は、同じ手順で許可証にスコープと API を足します。
+- 使うのはカレンダーだけです。Gmail と Google ドライブにも同じ形の公式 MCP がありますが、このキットでは扱いません。使いたい人は、同じ手順で許可証にスコープと API を足します。
 - 秘書AI が使う書き込みは `create_event`（予定の作成）と、自分が作った予定の `update_event`（直し）だけです。`delete_event`（削除）は使いません。ゲストは足さないので、招待メールは出ません。
 - 出典: [Google Workspace の MCP サーバーの設定](https://developers.google.com/workspace/guides/configure-mcp-servers)・[MCP サーバーのツール一覧](https://developers.google.com/workspace/guides/mcp-server-tools)

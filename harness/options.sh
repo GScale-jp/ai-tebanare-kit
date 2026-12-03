@@ -56,6 +56,9 @@ parse_options() {
   done
   case "$engine" in codex|claude|agy) ;; *) usage_error '--engine は codex・claude・agy（Antigravity）のいずれかです。' ;; esac
   case "$sandbox" in read-only|workspace-write) ;; *) usage_error '--sandbox は read-only または workspace-write です。' ;; esac
-  if "$sample" && ! "$workdir_set"; then mkdir -p "$workdir/work/sample/$skill" && workdir=$workdir/work/sample/$skill; fi
+  if "$sample" && ! "$workdir_set"; then
+    mkdir -p "$workdir/work/sample/$skill" || usage_error "サンプルの作業場所 work/sample/$skill を作れません。work という名前のファイルが残っていないか確かめてください。"
+    workdir=$workdir/work/sample/$skill
+  fi
   workdir=$(cd -- "$workdir" && pwd -P) || usage_error '作業ディレクトリを開けません。'
 }

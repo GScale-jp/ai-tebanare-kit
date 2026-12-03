@@ -25,28 +25,15 @@ for file in skills/*/SKILL.md; do
     continue
   fi
   case "$skill" in
-    hisho-calendar) lessons=02,10 ;;
-    henshin-shitagaki) lessons=02 ;;
-    mf-shiwake) lessons=05 ;;
-    himitsu-1password) lessons=11 ;;
-    kioku-seiri) lessons=09,10 ;;
+    hisho-calendar|henshin-shitagaki|mf-shiwake|himitsu-1password|kioku-seiri) ;;
     *) fail "未定義のスキル: $skill" ;;
   esac
-  awk -v skill="$skill" -v lessons="$lessons" '
+  awk -v skill="$skill" '
     NR == 1 { if ($0 != "---") exit 1; next }
     $0 == "---" { closed = 1; exit }
     /^name:[[:space:]]*/ { if ($0 != "name: " skill) exit 1; names++ }
     /^description:[[:space:]]*[^[:space:]]/ { descriptions++ }
-    /^tutor_lessons:/ {
-      if ($0 !~ /^tutor_lessons:[[:space:]]*\["[0-9][0-9]"([[:space:]]*,[[:space:]]*"[0-9][0-9]")*\][[:space:]]*$/) exit 1
-      sub(/^tutor_lessons:/, "")
-      gsub(/[[:space:]"]/, "")
-      sub(/^\[/, "")
-      sub(/\]$/, "")
-      if ($0 != lessons) exit 1
-      lesson_lists++
-    }
-    END { if (!closed || names != 1 || descriptions != 1 || lesson_lists != 1) exit 1 }
+    END { if (!closed || names != 1 || descriptions != 1) exit 1 }
   ' "$file" || fail "$file の冒頭の設定に誤りがあります。"
   lesson="$skill_dir/references/lesson.md"
   [[ -f $lesson ]] || fail "$lesson がありません。"

@@ -14,4 +14,6 @@
 
 `expected.md` は答え合わせ用で、複製しません（AIには見せません）。複製するのは各スキルの `files/` の中身だけで、`_work/` は `work/` の名前にして置きます（`work/` は Git に入らないため）。
 
+`rules.csv` を育てるときは `samples/mf-shiwake/files/input/rules.csv` を直します（作業場所 `work/sample/` は毎回作り直されるため、そこを直しても消えます）。
+
 実行ごとの結果は [docs/sample-runs.md](../docs/sample-runs.md) に記録しています。

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   AI 手離れキットの Windows 用セットアップ（WSL2 + Ubuntu を用意する）。
 

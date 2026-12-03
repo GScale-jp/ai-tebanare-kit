@@ -1,7 +1,6 @@
 ---
 name: himitsu-1password
 description: 1PasswordからAPIキーなどの秘密を必要なプログラムだけに渡す。無人実行の認証も点検する。
-tutor_lessons: ["11"]
 ---
 
 # 秘密を必要なプログラムに渡す

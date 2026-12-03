@@ -1,7 +1,6 @@
 ---
 name: henshin-shitagaki
 description: LINEとMessengerの指定された会話を読み、相手に合う口調で返信の下書きを作る。
-tutor_lessons: ["02"]
 ---
 
 # 返信を下書きする

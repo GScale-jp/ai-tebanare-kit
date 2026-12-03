@@ -1,7 +1,6 @@
 ---
 name: kioku-seiri
 description: 案件のmemoryとskillsを読み、重複、矛盾、古い記述、長いファイルを見つけて修正案を作る。
-tutor_lessons: ["09", "10"]
 ---
 
 # 案件の記憶と手順を点検する

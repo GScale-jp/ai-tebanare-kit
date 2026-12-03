@@ -74,7 +74,7 @@ is_installed() {
   esac
 }
 
-# Google カレンダーの MCP（必須）が、使う道具に登録済みかを設定ファイルで見る（CLI は呼ばず、HOME を変えない）。
+# Google カレンダーの MCP（任意）が、使う道具に登録済みかを設定ファイルで見る（CLI は呼ばず、HOME を変えない）。
 # 本線は、このキットのプラグインを入れること（プラグインが calendar を同梱する）。旧方式（scripts/calendar-mcp-setup.sh）の登録も○にする。
 calendar_mcp_registered() {
   local cfg
@@ -104,15 +104,15 @@ calendar_mcp_rows() {
     shown=true
     if calendar_mcp_registered "$tool"; then
       if calendar_mcp_logged_in; then
-        printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み・ログイン情報あり（必須。実際につながるかは手順書の「4.」で確認）"
+        printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み・ログイン情報あり（実際につながるかは手順書の「4.」で確認）"
       else
-        printf '%-24s %s\n' "Google カレンダー MCP" "△ ${tool} に登録済み・ログイン情報なし（必須。次: docs/google-calendar-mcp.md の「3. 値を渡してログインする」）"
+        printf '%-24s %s\n' "Google カレンダー MCP" "△ ${tool} に登録済み・ログイン情報なし（任意。使うなら: docs/google-calendar-mcp.md の「3. 値を渡してログインする」）"
       fi
     else
-      printf '%-24s %s\n' "Google カレンダー MCP" "× ${tool} に未登録（必須。次: ${tool} にこのキットのプラグインを入れる。README の「プラグインとして入れる」）"
+      printf '%-24s %s\n' "Google カレンダー MCP" "未設定（任意）: ${tool} に未登録。使うなら ${tool} にこのキットのプラグインを入れる（README の「プラグインとして入れる」）"
     fi
   done
-  "$shown" || printf '%-24s %s\n' "Google カレンダー MCP" '× 使う AI の道具が未検出（必須。先に道具を入れてから、そのプラグインを入れる）'
+  "$shown" || printf '%-24s %s\n' "Google カレンダー MCP" '未設定（任意）: 使う AI の道具が未検出。使うなら先に道具を入れてから、そのプラグインを入れる'
 }
 
 if "$check"; then

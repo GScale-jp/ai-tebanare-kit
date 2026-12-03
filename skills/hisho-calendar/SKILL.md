@@ -1,7 +1,6 @@
 ---
 name: hisho-calendar
 description: メール、予約確認、チャットから予定と移動枠を抜き出し、人が承認した予定だけを Google カレンダーに登録する。
-tutor_lessons: ["02", "10"]
 ---
 
 # 秘書AIで予定をまとめる
