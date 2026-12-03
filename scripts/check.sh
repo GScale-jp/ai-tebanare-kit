@@ -75,7 +75,7 @@ export HOME="$scratch/home"
 bash install/install.sh --check
 [[ -z $(ls -A "$HOME") ]] || fail '--check がHOMEを変更しました。'
 # 1Password の設定ファイルにアカウントが0件でも、--check が最後の行まで出ること。
-if command -v op >/dev/null 2>&1; then
+if command -v op >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then
   mkdir "$scratch/opcfg"
   printf '{"accounts":null}\n' > "$scratch/opcfg/config"
   op_check=$(OP_CONFIG_DIR="$scratch/opcfg" bash install/install.sh --check) || fail '--check が op のアカウント0件で止まりました。'

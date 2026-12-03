@@ -46,4 +46,4 @@ const { chromium } = require("playwright");
 - 置き場所は `~/.ai-tebanare-kit/browser/messenger` だけです。このフォルダを人に渡したり、GitHub やクラウドのドライブに入れたりしません。
 - 期限はサイトが決めます。切れたら、上の手順で本人がもう一度ログインします。AI にログインや二段階認証の入力を任せません。
 - 本人が 1Password でパスワードを自動入力するのはよい使い方です。避けるのは、AI に無人でログインさせるために二段階認証を外すことと、確認コードを AI に渡すことです。
-- やめるとき: 専用ブラウザで Messenger からログアウトしてから、このフォルダを消します（`rm -rf ~/.ai-tebanare-kit/browser/messenger` をそのままコピーして実行）。ログアウトしないと、Facebook 側の「ログイン中の端末」に残ります。
+- やめるとき: 専用ブラウザで Messenger からログアウトし、専用ブラウザを閉じます。`ls ~/.ai-tebanare-kit/browser/messenger` で消すフォルダがこのキット専用のものか確かめてから、`rm -rf ~/.ai-tebanare-kit/browser/messenger` をそのままコピーして実行します。ログアウトしないと、Facebook 側の「ログイン中の端末」に残ります。
