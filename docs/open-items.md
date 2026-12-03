@@ -20,4 +20,6 @@
 | CLIとモデル | 講師の環境でのモデル名の利用可否（このMacでは確認済み）。Claude CodeでのMF MCP設定、対話画面での `/context`・`/compact`・`/clear` |
 | 返信 | LINEのComputer Useが当日の会話で使えるか、アプリの許可画面。Messengerの利用条件、専用Chromiumでのログインと画面の構造 |
 | GAS | 使用アカウントでのGeminiモデル名・利用条件・料金・データの扱い。Gmail、承認シート、Calendar、時間主導トリガーの一連の動作とGoogle側の上限。登録の承認境界（未承認は登録しない・再実行で二重登録しない）の自動テストは未作成 |
+| 1Password（12/3 勉強会の後に追加） | 画面の言葉（アカウントパスワード・QR の出る場所）、WSL2 の Linux 版 `op` での `op account add` と `op signin` の流れ、サービスアカウントのトークンを launchd の定期実行に渡す方法（キーチェーンなど） |
+| 秘書AIの定期実行（12/3 勉強会の後に追加） | アプリでつないだ Gmail のコネクタが、`codex exec`・`claude -p`（`dontAsk` の許可リスト）・`agy -p` から使えるか。使えない場合の CLI 側の Gmail 接続 |
 | インストールと定期実行 | Macでの不足ツールのインストール、既存リンクとの共存、旧 `~/.codex/skills` の読み込み。launchdの実登録、CLIでのモデル実行と通知、起動環境からの1Password認証、Macを使わないクラウド実行の提供状況 |

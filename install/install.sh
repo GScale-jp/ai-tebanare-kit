@@ -156,13 +156,14 @@ op_account_row() {
   local config count=0
   for config in "${OP_CONFIG_DIR:-$HOME/.config/op}/config" "$HOME/.op/config"; do
     [[ -f $config ]] || continue
-    count=$(grep -o '"accountUUID"' "$config" | wc -l | tr -d ' ')
+    # 一致なし（0件）は grep が終了コード1を返すので、正常な0件として扱う。
+    count=$({ grep -o '"accountUUID"' "$config" || true; } | wc -l | tr -d ' ')
     break
   done
   if [[ $count -gt 0 ]]; then
     printf '%-24s %s\n' 'op アカウント' "追加済み（${count}件）"
   else
-    printf '%-24s %s\n' 'op アカウント' '見つからない。アプリとの連携だけの人は op whoami で確認。手順は docs/1password-setup.md'
+    printf '%-24s %s\n' 'op アカウント' '見つからない（アプリとの連携だけなら普通）。op vault list で確認。手順は docs/1password-setup.md'
   fi
 }
 
@@ -180,7 +181,7 @@ skill_link_rows() {
     if [[ $linked -eq $total ]]; then
       printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す"
     else
-      printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す。付けるなら bash install/install.sh"
+      printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す（プラグインで使うなら不要。短い名前で呼ぶなら bash install/install.sh）"
     fi
   done
 }
