@@ -75,6 +75,7 @@ wsl_add() {
   fi
   schtasks.exe /Create /TN "$task_name" "${schedule[@]}" /ST "$time" /TR "$tr" >/dev/null
   printf '登録しました: %s\n' "$task_name"
+  printf 'PC が眠っている間は動きません。止めたくないときは README の「スリープで止めないには」を見てください。\n' >&2
 }
 
 has_schtasks() {
@@ -130,6 +131,7 @@ case "${1:-}" in
       exit 1
     fi
     printf '登録しました: %s\n' "$label"
+    printf 'PC が眠っている間は動きません。止めたくないときは README の「スリープで止めないには」を見てください。\n' >&2
     ;;
   list)
     [[ $# -eq 1 ]] || usage_error '使い方: schedule.sh list'
