@@ -81,7 +81,10 @@ if command -v op >/dev/null 2>&1; then
   op_check=$(OP_CONFIG_DIR="$scratch/opcfg" bash install/install.sh --check) || fail '--check が op のアカウント0件で止まりました。'
   [[ $op_check == *'op アカウント'*'見つからない'* && $op_check == *'スキル ~/.claude/skills'* ]] ||
     fail '--check が op のアカウント0件のときに続きの行を出しません。'
-  printf '1Password: アカウント0件でも --check が最後まで出ることを確認\n'
+  printf '{"accounts":[{"shorthand":"sample"}]}\n' > "$scratch/opcfg/config"
+  op_check=$(OP_CONFIG_DIR="$scratch/opcfg" bash install/install.sh --check) || fail '--check が op のアカウント1件で止まりました。'
+  [[ $op_check == *'op アカウント'*'追加済み（1件）'* ]] || fail '--check が op のアカウント1件を数えません。'
+  printf '1Password: アカウント0件・1件で --check が最後まで出ることを確認\n'
 fi
 if [[ $(uname -s) == Darwin ]]; then
   bash harness/schedule.sh add kioku-seiri 08:09 --engine claude --weekday 1 \

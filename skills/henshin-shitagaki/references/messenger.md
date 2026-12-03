@@ -8,7 +8,7 @@ Playwrightはブラウザを操作する道具です。インストーラーが�
 2. 表示中のページの読み上げ用の構造から、会話の表示を読みます。本人が結果を確認し、必要な発言だけを下書きに渡します。画面に秘密値がある場合は実行しません。AIにログインや送信ボタンの操作を任せません。
 
 ```bash
-mkdir -p ~/.ai-tebanare-kit/browser/messenger && chmod 700 ~/.ai-tebanare-kit ~/.ai-tebanare-kit/browser ~/.ai-tebanare-kit/browser/messenger
+mkdir -p ~/.ai-tebanare-kit/browser/messenger && chmod 700 ~/.ai-tebanare-kit ~/.ai-tebanare-kit/browser ~/.ai-tebanare-kit/browser/messenger && \
 node -e '
 const os = require("os");
 const path = require("path");

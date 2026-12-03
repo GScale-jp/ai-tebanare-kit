@@ -150,17 +150,29 @@ calendar_mcp_rows() {
 }
 
 # 1Password CLI にアカウントが追加済みか。op を呼ぶとアプリの確認待ちで止まることがあるので、
-# 設定ファイルの件数だけ見る（値・サインインの操作には触れない）。
+# op と同じ順（OP_CONFIG_DIR → ~/.op → XDG_CONFIG_HOME/op → ~/.config/op）で設定フォルダを1つに決め、
+# その config の accounts の件数だけを node で数える（値・サインインの操作には触れない）。
 op_account_row() {
   has op || return 0
-  local config count=0
-  for config in "${OP_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/op}/config" "$HOME/.op/config"; do
-    [[ -f $config ]] || continue
-    # 一致なし（0件）は grep が終了コード1を返すので、正常な0件として扱う。
-    count=$({ grep -o '"accountUUID"' "$config" || true; } | wc -l | tr -d ' ')
-    break
-  done
-  if [[ $count -gt 0 ]]; then
+  local dir config count
+  if [[ -n ${OP_CONFIG_DIR:-} ]]; then dir=$OP_CONFIG_DIR
+  elif [[ -d $HOME/.op ]]; then dir=$HOME/.op
+  elif [[ -n ${XDG_CONFIG_HOME:-} && -d $XDG_CONFIG_HOME/op ]]; then dir=$XDG_CONFIG_HOME/op
+  else dir=$HOME/.config/op
+  fi
+  config=$dir/config
+  if [[ ! -f $config ]]; then
+    printf '%-24s %s\n' 'op アカウント' '見つからない（アプリとの連携だけなら普通）。op vault list で確認。手順は docs/1password-setup.md'
+    return 0
+  fi
+  if ! has node; then
+    printf '%-24s %s\n' 'op アカウント' '要確認（node が無いため数えられません）。op vault list で確認'
+    return 0
+  fi
+  count=$(node -e 'try { const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(Array.isArray(c.accounts) ? c.accounts.length : 0); } catch (e) { console.log("x"); }' "$config" 2>/dev/null || printf 'x')
+  if [[ $count == x ]]; then
+    printf '%-24s %s\n' 'op アカウント' '要確認（設定ファイルを読めません）。op vault list で確認'
+  elif [[ $count -gt 0 ]]; then
     printf '%-24s %s\n' 'op アカウント' "追加済み（${count}件）"
   else
     printf '%-24s %s\n' 'op アカウント' '見つからない（アプリとの連携だけなら普通）。op vault list で確認。手順は docs/1password-setup.md'
@@ -176,7 +188,7 @@ skill_link_rows() {
     for skill in "$root"/skills/*; do
       [[ -f $skill/SKILL.md ]] || continue
       total=$((total + 1))
-      if [[ -L $destination/${skill##*/} && $(readlink "$destination/${skill##*/}") == "$skill" ]]; then linked=$((linked + 1)); fi
+      if [[ -L $destination/${skill##*/} && $destination/${skill##*/} -ef $skill ]]; then linked=$((linked + 1)); fi
     done
     if [[ $linked -eq $total ]]; then
       printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す"
@@ -239,7 +251,8 @@ install_plugin_agy() {
   local stage out status=0
   stage=$(mktemp -d) || return 1
   if tar -C "$root" --exclude=./.git --exclude=./work --exclude=./logs --exclude=./out --exclude=./node_modules \
-      --exclude=./.env --exclude=./.env.op --exclude='*.local' --exclude=.DS_Store -cf - . | tar -C "$stage" -xf -; then
+      --exclude=./.env --exclude=./.env.op --exclude='*.local' --exclude=.DS_Store \
+      --exclude=./input --exclude=./memory --exclude=./projects --exclude=./.cross-review-tmp -cf - . | tar -C "$stage" -xf -; then
     out=$(agy plugin install "$stage" </dev/null 2>&1) || { plugin_cmd_fail 'Antigravity のプラグイン導入' "$out"; status=1; }
   else
     printf '警告: Antigravity 用のキットの複製に失敗しました。\n' >&2
