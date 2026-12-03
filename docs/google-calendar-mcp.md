@@ -11,11 +11,10 @@
 ## 全体の流れ
 
 1. Google Cloud で、Google カレンダーの MCP を使う許可証（OAuth クライアント）を作る。Client ID と Client Secret が出ます。
-2. 使う道具（Claude Code・Codex・Antigravity）に、このキットのプラグインを入れる。プラグインが `calendar` を一緒に入れます。
-3. Client ID と Client Secret を渡して、ブラウザで Google にログインする。
-4. つながったか確かめる。
+2. `bash install/install.sh --calendar` を実行する。使う道具（Claude Code・Codex・Antigravity）にこのキットのプラグインを入れ（プラグインが `calendar` を一緒に入れます）、Client ID と Client Secret を保存し、ブラウザで Google にログインするところまでが1本です。
+3. つながったか確かめる。
 
-プラグインに同梱している `bin/calendar-mcp-proxy.mjs` が、Google のカレンダー MCP との間に入り、ログインと更新（OAuth）を代わりに行います。道具ごとに設定を書き分けなくて済み、1回ログインすれば、3つの道具で同じログインを使えます。Node.js 18 以上が必要です（`bash install/install.sh` で入ります）。
+プラグインに同梱している `bin/calendar-mcp-proxy.mjs` が、Google のカレンダー MCP との間に入り、ログインと更新（OAuth）を代わりに行います。道具ごとに設定を書き分けなくて済み、1回ログインすれば、3つの道具で同じログインを使えます。Client ID と Client Secret の保存先も3つの道具で共通です（`~/.config/ai-tebanare-kit/`、本人だけが読める権限）。Node.js 18 以上が必要です（`bash install/install.sh` で入ります）。
 
 Client Secret は、パスワードと同じ秘密の値です。AI のチャット、メール、スクリーンショット、Git には載せないでください。
 
@@ -42,7 +41,7 @@ http://localhost:8765/callback
 2. 上のプロジェクト選択で、自分のプロジェクトを選びます。
 3. 「承認済みのリダイレクト URI」に、上の URI を足します。
 4. 「Use this client for an AI-powered agent」を選び、「API User Data Policy」に同意します。
-5. 作成すると Client ID と Client Secret が出ます。Client Secret はこの画面でしか見られないことがあります。パスワードマネージャーに保存してください。1Password を使う人は、次の「3.」で参照を使えます。
+5. 作成すると Client ID と Client Secret が出ます。Client Secret はこの画面でしか見られないことがあります。パスワードマネージャーに保存してください。1Password を使う人は、次の「2.」で参照を使えます。
 
 ### 手動で作る場合（簡易設定が使えないとき）
 
@@ -59,60 +58,45 @@ http://localhost:8765/callback
 4. 「クライアント」で、種類を「ウェブ アプリケーション」にして作ります。リダイレクト URI に上の値を足し、「Use this client for an AI-powered agent」を選びます。
 5. 出てきた Client ID と Client Secret を保存します。
 
-## 2. プラグインを入れる
+## 2. 1本の手順で、プラグインの登録・値の保存・ログインまで進める
 
-使う道具ごとに、次を実行します（README の「プラグインとして入れる」と同じです）。入れ方がちがうだけで、同梱される `calendar` は同じです。
+キットのフォルダで、次を実行します。
 
-| 道具 | 入れ方 |
-| --- | --- |
-| Claude Code | Claude Code の中で `/plugin marketplace add GScale-jp/ai-tebanare-kit` → `/plugin install ai-tebanare-kit@gscale-kits` |
-| Codex | `codex plugin marketplace add GScale-jp/ai-tebanare-kit` → `codex plugin add ai-tebanare-kit@gscale-kits` |
-| Antigravity | `agy plugin install https://github.com/GScale-jp/ai-tebanare-kit` |
+```bash
+bash install/install.sh --calendar
+```
 
-入れたあと、道具を起動し直します。calendar は、ログインするまでは `calendar_login` というツールだけが見える状態です（ほかのツールは、ログイン後に出ます）。
+順に、次のことをします。何度実行しても壊れません（登録済みの道具は飛ばし、保存済みの値があれば入れ直すかを聞きます）。
 
-## 3. 値を渡してログインする
+1. 見つかった道具（Claude Code・Codex・Antigravity）に、このキットのプラグインを登録します。登録だけをしたいときは `bash install/install.sh --plugins` です。
+2. Client ID を入力し、Client Secret は画面に出ない入力で入れます。環境変数 `CALENDAR_MCP_CLIENT_ID` と `CALENDAR_MCP_CLIENT_SECRET` に両方入れてから実行すると、聞かずにそれを保存します（1Password を使う人向け。下に例があります）。
+3. 値を `~/.config/ai-tebanare-kit/calendar-mcp-client.json`（本人だけが読める権限 600）に保存します。ログイン情報（更新用の鍵）は同じ場所の `calendar-mcp-token.json` です。3つの道具が同じ場所を使うので、どれか1つの道具でログインすれば、ほかの道具でも使えます。値をリポジトリや設定ファイルに書くことはありません。
+4. ブラウザで Google のログイン画面を開きます。表示された URL（開かないときは自分のブラウザで開きます）で、自分の Google アカウントでログインして許可します。
 
-Client ID と Client Secret を渡す方法は、道具によって違います。ログインは、どの道具でも次の2通りのどちらかです。
+1Password を使う人は、値をファイルに残さずに渡せます。
 
-- **AI に頼む**: 「calendar の calendar_login を呼んで」と頼みます。ログイン用の URL が出る（ブラウザが自動で開くこともあります）ので、Google にログインして許可します。終わると、calendar の本来のツールが使えるようになります。出ないときは、道具を起動し直します。
-- **ターミナルで実行する**: 次のコマンドです。表示された URL をブラウザで開いて、許可します。`<キット>` は、このキットのフォルダです（プラグインだけを入れた人は、`calendar_login` の返事に、実行するコマンドが書いてあります）。
+```bash
+CALENDAR_MCP_CLIENT_ID="$(op read 'op://Private/GoogleCalendarMcp/client_id')" \
+CALENDAR_MCP_CLIENT_SECRET="$(op read 'op://Private/GoogleCalendarMcp/client_secret')" \
+bash install/install.sh --calendar
+```
 
-  ```bash
-  node <キット>/bin/calendar-mcp-proxy.mjs login
-  ```
+参照の使い方は [himitsu-1password](../skills/himitsu-1password/SKILL.md) と同じです。
 
-### Claude Code
+終わったら、使う道具を起動し直します。calendar は、ログインするまでは `calendar_login` というツールだけが見える状態で、ログイン後にほかのツールが出ます。
 
-プラグインを有効にするとき（`/plugin` の画面、または `/plugin configure ai-tebanare-kit@gscale-kits`）、Client ID と Client Secret を聞かれます。Client Secret は画面に出ず、パソコンの安全な保管先（Mac はキーチェーン）に入ります。入れたあと Claude Code を起動し直し、AI に「calendar_login を呼んで」と頼みます。
+状態は `bash install/install.sh --check` の「プラグイン」の行（登録済みか、カレンダー接続が「未設定（任意）」「値あり」「ログイン済み」のどれか）と、`node bin/calendar-mcp-proxy.mjs status` で見られます。ログアウトは `node bin/calendar-mcp-proxy.mjs logout` です。
 
-### Codex と Antigravity
+### 道具ごとの補足
 
-この2つには、値を聞く画面がありません。次のどちらかで渡します。
-
-1. **ファイルに保存する（おすすめ）**: 一度だけ、ターミナルで次を実行します。Client ID を入力し、Client Secret は画面に出ない入力で入れます。本人だけが読める権限（600）のファイル `~/.config/ai-tebanare-kit/calendar-mcp-client.json` に保存されます。
-
-   ```bash
-   node <キット>/bin/calendar-mcp-proxy.mjs setup
-   ```
-
-2. **環境変数で渡す**: 道具を起動するシェルで、`CALENDAR_MCP_CLIENT_ID` と `CALENDAR_MCP_CLIENT_SECRET` を設定してから起動します。1Password を使う人は、値をファイルに残さずに渡せます。
-
-   ```bash
-   CALENDAR_MCP_CLIENT_ID="$(op read 'op://Private/GoogleCalendarMcp/client_id')" \
-   CALENDAR_MCP_CLIENT_SECRET="$(op read 'op://Private/GoogleCalendarMcp/client_secret')" \
-   codex
-   ```
-
-   参照の使い方は [himitsu-1password](../skills/himitsu-1password/SKILL.md) と同じです。Antigravity は `codex` のところを `agy` にします。
-
-どちらの方法でも、そのあと上の「AI に頼む」か「ターミナルで実行する」でログインします。ログイン情報（更新用の鍵）は `~/.config/ai-tebanare-kit/calendar-mcp-token.json` に保存され、3つの道具で共通です。1つの道具でログインすれば、ほかの道具では値を渡すだけで使えます。
+- **Claude Code**: 値は、プラグインを有効にするときの画面（`/plugin configure ai-tebanare-kit@gscale-kits`）でも渡せます。Client Secret は画面に出ず、パソコンの安全な保管先（Mac はキーチェーン）に入ります。ふつうは上の `--calendar` だけで足ります。`/plugin configure` で渡した値は、`--calendar` で保存した値より優先されるので、値を入れ直すときは両方を同じ値にするか、`/plugin configure` 側を空にしてください（Client ID が食い違うと、ログイン情報が使えず再ログインになります）。
+- **Codex・Antigravity**: 値を聞く画面がないので、上の `--calendar`（中で `node bin/calendar-mcp-proxy.mjs setup` と `login` を使っています）で渡します。
+- **AI に頼んでログインする**: 「calendar の calendar_login を呼んで」と頼むと、ログイン用の URL が出ます。値が未保存のときは、実行するコマンドが返事に書いてあります。
+- **手で入れた人**: README の「プラグインとして入れる」の手順で入れた人も、値の保存とログインは `bash install/install.sh --calendar` で進められます。
 
 「このアプリは Google で確認されていません」と出たら、自分で作ったアプリなので、「詳細」から続行できます。許可の画面では、カレンダーの予定を見る・作る・変える許可が求められます。
 
-状態は `node <キット>/bin/calendar-mcp-proxy.mjs status`、`bash install/install.sh --check` の「Google カレンダー MCP」の行で見られます（○ は登録済みでログイン情報あり、△ は登録済みでログイン情報なし。実際につながるかは次の「4.」で確かめます）。ログアウトは `node <キット>/bin/calendar-mcp-proxy.mjs logout` です。
-
-## 4. つながったか確かめる
+## 3. つながったか確かめる
 
 使う道具で、次のように頼みます。読むだけで、何も書きません。
 
@@ -127,8 +111,8 @@ Client ID と Client Secret を渡す方法は、道具によって違います�
 | 症状 | 原因と直し方 |
 | --- | --- |
 | `redirect_uri_mismatch`（リダイレクト URI が一致しない） | 許可証に登録した URI と、中継が使う URI が1文字でも違います。`http://localhost:8765/callback` をそのまま登録し直します（`127.0.0.1` ではなく `localhost` です。末尾の `/callback` も要ります） |
-| calendar_login 以外のツールが出ない | ログインが済んでいません。「3.」でログインします。ログインしたのに出ないときは、道具を起動し直します |
-| 「Client ID と Client Secret が見つかりません」 | 「3.」の値の渡し方がまだです。Claude Code は `/plugin configure`、Codex と Antigravity は `setup` か環境変数です |
+| calendar_login 以外のツールが出ない | ログインが済んでいません。`bash install/install.sh --calendar` でログインします。ログインしたのに出ないときは、道具を起動し直します |
+| 「Client ID と Client Secret が見つかりません」 | 値の保存がまだです。`bash install/install.sh --calendar` を実行します（Claude Code は `/plugin configure` でも渡せます） |
 | 1時間ごとに再ログインを求められる | 更新用の鍵（refresh token）が出ていません。許可証が「ウェブ アプリケーション」か確かめます |
 | 約1週間で再ログインを求められる | 同意画面を「テスト」のままにしているためで、Google の仕様です。もう一度ログインすれば使えます |
 | 「アクセスをブロック」「このアプリは確認されていません」で進めない | 手動で作った場合は、同意画面の「テストユーザー」に、ログインする自分のアカウントが入っているかを見ます |
@@ -138,7 +122,7 @@ Client ID と Client Secret を渡す方法は、道具によって違います�
 | ブラウザが開かない（WSL2 など） | 表示された URL を自分のブラウザで開きます。ログイン後に開けないページへ移ったら、アドレス欄の URL 全体をターミナルに貼って Enter を押します |
 | 「認証に失敗しました（HTTP 401）」 | ログインの期限切れです。calendar_login で、もう一度ログインします |
 
-Client Secret を作り直したときは、`setup`（または環境変数・`/plugin configure`）を入れ直し、`logout` のあと、もう一度ログインします。
+Client Secret を作り直したときは、`bash install/install.sh --calendar` で入れ直し（聞かれたら「入れ直す」を選びます）、もう一度ログインします。
 
 ## 旧方式（プラグインを使わない場合）
 

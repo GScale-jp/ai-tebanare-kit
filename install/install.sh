@@ -5,12 +5,16 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 check=false
 yes=false
 legacy=false
+plugins_only=false
+calendar=false
 for arg in "$@"; do
   case "$arg" in
     --check) check=true ;;
     --yes) yes=true ;;
     --also-codex-legacy) legacy=true ;;
-    *) printf '使い方: install.sh [--check] [--yes] [--also-codex-legacy]\n' >&2; exit 2 ;;
+    --plugins) plugins_only=true ;;
+    --calendar) calendar=true ;;
+    *) printf '使い方: install.sh [--check] [--yes] [--also-codex-legacy] [--plugins] [--calendar]\n  --plugins   見つかった道具（Claude Code・Codex・Antigravity）にこのキットのプラグインだけを登録する\n  --calendar  プラグインの登録、Client ID/Secret の保存、Google へのログインまでを1本で行う（任意）\n' >&2; exit 2 ;;
   esac
 done
 : "${HOME:?HOME を設定してください}"
@@ -74,45 +78,75 @@ is_installed() {
   esac
 }
 
-# Google カレンダーの MCP（任意）が、使う道具に登録済みかを設定ファイルで見る（CLI は呼ばず、HOME を変えない）。
-# 本線は、このキットのプラグインを入れること（プラグインが calendar を同梱する）。旧方式（scripts/calendar-mcp-setup.sh）の登録も○にする。
-calendar_mcp_registered() {
+readonly KIT_PLUGIN=ai-tebanare-kit
+readonly KIT_MARKETPLACE=gscale-kits
+
+# このキットのプラグイン（スキルと、任意の Google カレンダー MCP「calendar」）が、道具に登録済みかを設定ファイルで見る。
+# CLI は呼ばず、HOME を変えない（--check が何も書かないため）。
+plugin_registered() {
+  case "$1" in
+    claude) grep -qs "\"$KIT_PLUGIN@" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" ;;
+    codex) grep -Eqs "^[[:space:]]*\[[[:space:]]*plugins[[:space:]]*\.[[:space:]]*[\"']?$KIT_PLUGIN@" "${CODEX_HOME:-$HOME/.codex}/config.toml" ;;
+    agy) [[ -f $HOME/.gemini/config/plugins/$KIT_PLUGIN/mcp_config.json ]] ;;
+  esac
+}
+
+# 旧方式（scripts/calendar-mcp-setup.sh）で calendar が直接登録されているか。
+calendar_legacy_registered() {
   local cfg
   case "$1" in
     codex)
       cfg=${CODEX_HOME:-$HOME/.codex}/config.toml
-      grep -Eqs '^[[:space:]]*\[[[:space:]]*plugins[[:space:]]*\.[[:space:]]*["'"'"']?ai-tebanare-kit@' "$cfg" && return 0
       grep -Eqs '^[[:space:]]*\[[[:space:]]*mcp_servers[[:space:]]*\.[[:space:]]*["'"'"']?calendar["'"'"']?[[:space:]]*(\.|\])' "$cfg" && grep -qs 'calendarmcp\.googleapis\.com' "$cfg" ;;
     claude)
-      grep -qs 'ai-tebanare-kit@' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" && return 0
       has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null ;;
     agy)
-      [[ -f $HOME/.gemini/config/plugins/ai-tebanare-kit/mcp_config.json ]] && return 0
       has node && node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const e=c.mcpServers&&c.mcpServers.calendar;process.exit(e&&JSON.stringify(e).includes("calendarmcp.googleapis.com")?0:1)' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null ;;
   esac
 }
 
-# プラグイン方式のログイン情報（3つの道具で共通のファイル）があるか。
+# カレンダー接続の保存先（3つの道具で共通。中継 bin/calendar-mcp-proxy.mjs と同じ場所）。
+calendar_token_file() {
+  printf '%s' "${CALENDAR_MCP_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/ai-tebanare-kit/calendar-mcp-token.json}"
+}
+calendar_client_file() {
+  local token
+  token=$(calendar_token_file)
+  printf '%s' "${CALENDAR_MCP_CLIENT_FILE:-${token%/*}/calendar-mcp-client.json}"
+}
 calendar_mcp_logged_in() {
-  [[ -s ${CALENDAR_MCP_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/ai-tebanare-kit/calendar-mcp-token.json} ]]
+  [[ -s $(calendar_token_file) ]]
+}
+# 保存済みの Client ID と Client Secret があるか（環境変数だけの値は、その場かぎりなので数えない）。
+calendar_values_present() {
+  [[ -s $(calendar_client_file) ]]
+}
+
+# カレンダー接続の状態（未設定（任意）／値あり／ログイン済み）。
+calendar_state() {
+  if calendar_mcp_logged_in; then
+    printf 'ログイン済み'
+  elif calendar_values_present; then
+    printf '値あり（未ログイン。続きは bash install/install.sh --calendar）'
+  else
+    printf '未設定（任意。使うなら bash install/install.sh --calendar）'
+  fi
 }
 
 calendar_mcp_rows() {
   local tool shown=false
-  for tool in codex claude agy; do
+  for tool in claude codex agy; do
     is_installed "$tool" || continue
     shown=true
-    if calendar_mcp_registered "$tool"; then
-      if calendar_mcp_logged_in; then
-        printf '%-24s %s\n' "Google カレンダー MCP" "○ ${tool} に登録済み・ログイン情報あり（実際につながるかは手順書の「4.」で確認）"
-      else
-        printf '%-24s %s\n' "Google カレンダー MCP" "△ ${tool} に登録済み・ログイン情報なし（任意。使うなら: docs/google-calendar-mcp.md の「3. 値を渡してログインする」）"
-      fi
+    if plugin_registered "$tool"; then
+      printf '%-24s %s\n' "$tool プラグイン" "登録済み・カレンダー接続: $(calendar_state)"
+    elif calendar_legacy_registered "$tool"; then
+      printf '%-24s %s\n' "$tool プラグイン" "未登録（旧方式 calendar-mcp-setup.sh で calendar は登録済み）。入れるなら bash install/install.sh"
     else
-      printf '%-24s %s\n' "Google カレンダー MCP" "未設定（任意）: ${tool} に未登録。使うなら ${tool} にこのキットのプラグインを入れる（README の「プラグインとして入れる」）"
+      printf '%-24s %s\n' "$tool プラグイン" '未登録。入れるなら bash install/install.sh'
     fi
   done
-  "$shown" || printf '%-24s %s\n' "Google カレンダー MCP" '未設定（任意）: 使う AI の道具が未検出。使うなら先に道具を入れてから、そのプラグインを入れる'
+  "$shown" || printf '%-24s %s\n' 'プラグイン' '道具（claude・codex・agy）が未検出です。先に道具を入れてください'
 }
 
 if "$check"; then
@@ -135,6 +169,113 @@ confirm() {
   read -r answer || return 1
   [[ $answer == y || $answer == Y ]]
 }
+
+# ---- プラグインの登録（見つかった道具ごと。登録済みなら飛ばすので、何度流しても同じ）----
+# 各 CLI の公式コマンド: claude plugin marketplace add / claude plugin install、codex plugin marketplace add / codex plugin add、agy plugin install。
+# キットのフォルダ（このクローン）をそのまま登録元にする。
+
+plugin_cmd_fail() {
+  # $1=説明、$2=コマンドの出力。失敗の原因が分かるように出力を残す。
+  printf '警告: %s に失敗しました。\n%s\n' "$1" "$2" >&2
+}
+
+install_plugin_claude() {
+  local out
+  if ! claude plugin marketplace list --json 2>/dev/null </dev/null | grep -q "\"name\": \"$KIT_MARKETPLACE\""; then
+    out=$(claude plugin marketplace add "$root" </dev/null 2>&1) || { plugin_cmd_fail 'Claude Code のマーケットプレイス登録' "$out"; return 1; }
+  fi
+  out=$(claude plugin install "$KIT_PLUGIN@$KIT_MARKETPLACE" </dev/null 2>&1) || { plugin_cmd_fail 'Claude Code のプラグイン導入' "$out"; return 1; }
+}
+
+install_plugin_codex() {
+  local out
+  if ! grep -Eqs "^\[marketplaces\.[\"']?${KIT_MARKETPLACE}[\"']?\]" "${CODEX_HOME:-$HOME/.codex}/config.toml"; then
+    out=$(codex plugin marketplace add "$root" </dev/null 2>&1) || { plugin_cmd_fail 'Codex のマーケットプレイス登録' "$out"; return 1; }
+  fi
+  out=$(codex plugin add "$KIT_PLUGIN@$KIT_MARKETPLACE" </dev/null 2>&1) || { plugin_cmd_fail 'Codex のプラグイン導入' "$out"; return 1; }
+}
+
+install_plugin_agy() {
+  # agy は指定フォルダを丸ごと複製する。作業メモ（work/）・ログ・.git・node_modules は持ち込まないよう、きれいな複製から入れる。
+  local stage out status=0
+  stage=$(mktemp -d) || return 1
+  if tar -C "$root" --exclude=./.git --exclude=./work --exclude=./logs --exclude=./out --exclude=./node_modules \
+      --exclude=./.env --exclude=./.env.op --exclude='*.local' --exclude=.DS_Store -cf - . | tar -C "$stage" -xf -; then
+    out=$(agy plugin install "$stage" </dev/null 2>&1) || { plugin_cmd_fail 'Antigravity のプラグイン導入' "$out"; status=1; }
+  else
+    printf '警告: Antigravity 用のキットの複製に失敗しました。\n' >&2
+    status=1
+  fi
+  rm -rf "$stage"
+  return "$status"
+}
+
+install_plugins() {
+  local tool found=false
+  for tool in claude codex agy; do
+    has "$tool" || continue
+    found=true
+    if plugin_registered "$tool"; then
+      printf '%s: プラグインは登録済みです（飛ばします）\n' "$tool"
+      continue
+    fi
+    printf '%s: このキットのプラグインを登録します\n' "$tool"
+    case "$tool" in
+      claude) install_plugin_claude || : ;;
+      codex) install_plugin_codex || : ;;
+      agy) install_plugin_agy || : ;;
+    esac
+    if plugin_registered "$tool"; then
+      printf '%s: 登録しました。道具を起動し直すと使えます\n' "$tool"
+    else
+      printf '警告: %s にプラグインを登録できませんでした。\n' "$tool" >&2
+      incomplete=1
+    fi
+  done
+  "$found" || { printf '登録できる道具（claude・codex・agy）が見つかりません。先に道具を入れてから、もう一度実行してください。\n' >&2; return 1; }
+}
+
+# ---- カレンダー接続（任意）: プラグインの登録 → Client ID/Secret の保存 → ブラウザでログイン ----
+# 値とログイン情報は ~/.config/ai-tebanare-kit/ に本人だけが読める権限で置く。3つの道具が同じ場所を使う。
+calendar_connect() {
+  local proxy=$root/bin/calendar-mcp-proxy.mjs answer
+  has node || { printf 'Node.js 18 以上が必要です。先に bash install/install.sh を実行してください。\n' >&2; return 1; }
+  node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' ||
+    { printf 'Node.js 18 以上が必要です（いまは %s）。\n' "$(node --version)" >&2; return 1; }
+  install_plugins || return 1
+  printf '\n--- Google カレンダーの接続 ---\n'
+  printf '先に Google Cloud で OAuth クライアントを作り、Client ID と Client Secret を手元に用意してください（docs/google-calendar-mcp.md の「1.」）。\n'
+  if calendar_values_present; then
+    printf '保存済みの Client ID と Client Secret があります（%s）。\n' "$(calendar_client_file)"
+    answer=n
+    if ! "$yes" && [[ -t 0 ]]; then
+      printf '入れ直しますか [y/N] ' >&2
+      read -r answer || answer=n
+    fi
+    if [[ $answer == y || $answer == Y ]]; then
+      node "$proxy" setup || return 1
+      node "$proxy" logout >/dev/null || true # 前の値で取ったログイン情報は使えないので消す
+    fi
+  else
+    node "$proxy" setup || return 1
+    node "$proxy" logout >/dev/null || true # 前の値で取ったログイン情報が残っていても使わない
+  fi
+  if calendar_mcp_logged_in; then
+    printf 'ログイン済みです（やり直すなら node "%s" logout のあとにもう一度）。\n' "$proxy"
+  else
+    printf 'ブラウザで Google にログインします。表示された URL を開いて許可してください。\n'
+    node "$proxy" login || return 1
+  fi
+  printf '\n接続の状態:\n'
+  calendar_mcp_rows
+  printf '道具を起動し直して「calendar の list_calendars を呼んで」と頼むと、つながったか確かめられます。\n'
+}
+
+incomplete=0
+if "$plugins_only" || "$calendar"; then
+  if "$calendar"; then calendar_connect || incomplete=1; else install_plugins || incomplete=1; fi
+  exit "$incomplete"
+fi
 
 install_brew() {
   local source
@@ -226,7 +367,6 @@ install_tool() {
   esac
 }
 
-incomplete=0
 if [[ $os == Linux ]] && ! has apt-get; then
   printf '警告: apt-get がありません。Ubuntu（WSL2）で実行してください。\n' >&2
   exit 1
@@ -273,6 +413,7 @@ link_skills() {
 
 link_skills "$HOME/.agents/skills"
 link_skills "$HOME/.claude/skills"
+install_plugins || :
 if "$legacy"; then
   if [[ -d $HOME/.codex/skills ]]; then
     link_skills "$HOME/.codex/skills"

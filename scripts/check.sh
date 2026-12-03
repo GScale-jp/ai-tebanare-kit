@@ -129,11 +129,34 @@ fi
 if command -v node >/dev/null 2>&1; then
   # カレンダー MCP の中継: 構文、プラグイン定義の JSON、未ログイン時にログインの案内ツールが見えること。
   node --check bin/calendar-mcp-proxy.mjs
-  node -e 'for (const p of process.argv.slice(1)) JSON.parse(require("fs").readFileSync(p, "utf8"))' .mcp.json mcp_config.json .codex-plugin/mcp.json .claude-plugin/plugin.json ||
+  node -e 'for (const p of process.argv.slice(1)) JSON.parse(require("fs").readFileSync(p, "utf8"))' .claude-plugin/mcp.json mcp_config.json .codex-plugin/mcp.json .claude-plugin/plugin.json ||
     fail 'カレンダー MCP のプラグイン定義が JSON として読めません。'
   proxy_out=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
     CALENDAR_MCP_TOKEN_FILE="$scratch/none/token.json" CALENDAR_MCP_CLIENT_FILE="$scratch/none/client.json" CALENDAR_MCP_CLIENT_ID='' CALENDAR_MCP_CLIENT_SECRET='' node bin/calendar-mcp-proxy.mjs)
   [[ $proxy_out == *calendar_login* ]] || fail 'カレンダー MCP の中継が、未ログイン時にログインの案内を返しません。'
+  # リポ直下に .mcp.json を置かない（置くと、このフォルダで Claude Code を開いた人に、プロジェクトの MCP として
+  # 「承認待ち」「CLAUDE_PLUGIN_ROOT が未設定」の警告つきで拾われる）。Claude Code のプラグイン定義は plugin.json から読む。
+  [[ ! -e .mcp.json ]] || fail 'リポ直下に .mcp.json があります。.claude-plugin/mcp.json に置いてください。'
+  [[ $(node -e 'console.log(JSON.parse(require("fs").readFileSync(".claude-plugin/plugin.json","utf8")).mcpServers)') == ./.claude-plugin/mcp.json ]] ||
+    fail '.claude-plugin/plugin.json の mcpServers が .claude-plugin/mcp.json を指していません。'
   printf 'Google カレンダー MCP: 中継の構文・定義・未ログイン時の応答を確認\n'
+fi
+# インストーラー: 見つかった道具ごとにプラグインが入り、2回目は飛ばし、--check が登録済みと表示すること（別の HOME で行う）。
+plugin_home="$scratch/plugin-home"
+mkdir "$plugin_home"
+plugin_tools=()
+for tool in claude codex agy; do command -v "$tool" >/dev/null 2>&1 && plugin_tools+=("$tool"); done
+if [[ ${#plugin_tools[@]} -gt 0 ]]; then
+  run_install() { HOME="$plugin_home" env -u CLAUDE_CONFIG_DIR -u CODEX_HOME bash install/install.sh "$@"; }
+  run_install --plugins >/dev/null || fail 'install.sh --plugins が失敗しました。'
+  second=$(run_install --plugins) || fail 'install.sh --plugins の2回目が失敗しました。'
+  report=$(run_install --check)
+  for tool in "${plugin_tools[@]}"; do
+    [[ $second == *"$tool: プラグインは登録済みです"* ]] || fail "$tool: 2回目が登録済みとして飛ばされていません。"
+    [[ $report == *"$tool プラグイン"*"登録済み"* ]] || fail "$tool: --check が登録済みと表示しません。"
+  done
+  printf 'インストーラー: %s にプラグインを登録し、2回目は飛ばすことを確認\n' "${plugin_tools[*]}"
+else
+  printf 'インストーラー: claude・codex・agy が未検出のためプラグイン登録の確認は省略\n'
 fi
 printf '点検完了\n'

@@ -10,31 +10,27 @@
 
 ## プラグインとして入れる
 
-使うAIに合わせて、次のコマンドを実行します。スキルと、Google カレンダーの MCP（`calendar`）が入ります（キットの `install.sh` を使う方法は、次の「事前準備」にそのまま残しています）。
-
-Claude Code（Claude Code の中で実行）:
-
-```text
-/plugin marketplace add GScale-jp/ai-tebanare-kit
-/plugin install ai-tebanare-kit@gscale-kits
-```
-
-Codex（ターミナルで実行）:
+配布したキットを展開し、そのディレクトリで次の1行を実行します。見つかった AI の道具（Claude Code・Codex・Antigravity）のそれぞれに、このキットのプラグイン（スキルと、任意の Google カレンダー MCP「calendar」）を登録します。すでに登録済みの道具は飛ばすので、何度実行しても同じです。道具そのものも足りないときは、次の「事前準備」の `bash install/install.sh` を使います（プラグインの登録も含みます）。
 
 ```bash
-codex plugin marketplace add GScale-jp/ai-tebanare-kit
-codex plugin add ai-tebanare-kit@gscale-kits
+bash install/install.sh --plugins
 ```
 
-Antigravity（ターミナルで実行）:
+入れたあとは、道具を起動し直してください。登録できたかは `bash install/install.sh --check` の「プラグイン」の行で見られます（Windows は WSL2 の Ubuntu の中で同じように実行します）。
+
+手で入れる場合は、道具ごとに次を実行します（インストーラーが中でやっているのと同じ公式のコマンドです）。
+
+- Claude Code（ターミナルで）: `claude plugin marketplace add GScale-jp/ai-tebanare-kit` → `claude plugin install ai-tebanare-kit@gscale-kits`
+- Codex（ターミナルで）: `codex plugin marketplace add GScale-jp/ai-tebanare-kit` → `codex plugin add ai-tebanare-kit@gscale-kits`
+- Antigravity（ターミナルで）: `agy plugin install https://github.com/GScale-jp/ai-tebanare-kit`
+
+Google カレンダーの接続（任意）は、次の1行で、値の保存からログインまで進みます。手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。Node.js 18 以上が要ります。
 
 ```bash
-agy plugin install https://github.com/GScale-jp/ai-tebanare-kit
+bash install/install.sh --calendar
 ```
 
-入れたあとに、Google Cloud の許可証（Client ID と Client Secret）を渡してログインします。手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) の「3. 値を渡してログインする」です。Node.js 18 以上が要ります。
-
-外すときは、Claude Code は `/plugin uninstall ai-tebanare-kit@gscale-kits`、Codex は `codex plugin remove ai-tebanare-kit@gscale-kits`、Antigravity は `agy plugin uninstall ai-tebanare-kit` です。
+外すときは、Claude Code は `claude plugin uninstall ai-tebanare-kit@gscale-kits`、Codex は `codex plugin remove ai-tebanare-kit@gscale-kits`、Antigravity は `agy plugin uninstall ai-tebanare-kit` です。
 
 ## 事前準備
 
@@ -44,7 +40,7 @@ agy plugin install https://github.com/GScale-jp/ai-tebanare-kit
 bash install/install.sh
 ```
 
-不足している道具を確認のうえで入れます。点検だけなら `bash install/install.sh --check`、確認を省くなら `--yes` を付けます。CLIはターミナルで使う道具です。Codex CLIはインストール後に人がサインインします。Claude Code と Antigravity（`agy`）は使う人だけ別途用意してサインインします（点検では「任意」と表示されます）。
+不足している道具を確認のうえで入れ、見つかった AI の道具にはプラグインも登録します。点検だけなら `bash install/install.sh --check`、確認を省くなら `--yes` を付けます。CLIはターミナルで使う道具です。Codex CLIはインストール後に人がサインインします。Claude Code と Antigravity（`agy`）は使う人だけ別途用意してサインインします（点検では「任意」と表示されます）。
 
 スキルは、AIが毎回読み直せる手順書です。インストーラーは元ファイルを指すリンクを `~/.agents/skills` と `~/.claude/skills` に作ります。同名の既存ファイル・ディレクトリは残します。キットは使い続ける場所に置き、移動後に古いリンクが残った場合はリンク先を確認してから付け直してください。`~/.codex/skills` は公式ページに記載がなく、要確認です。既にこのディレクトリがある旧環境で必要な場合だけ `--also-codex-legacy` を付けます。既定では二重に見つからないようにします。[Codexのスキル配置](https://learn.chatgpt.com/docs/build-skills)
 
@@ -52,7 +48,7 @@ bash install/install.sh
 
 秘書AI（[hisho-calendar](skills/hisho-calendar/SKILL.md)）が Google カレンダーに予定を書くために、Google の公式リモート MCP サーバー（カレンダー）をつなぎます。MCP は、AI が外のサービスを使うための共通の接続口です。つながっていなくても、予定案の表と .ics ファイルまでは MCP なしで動きます。当日は講師がつないだ状態をデモするので、自分でつなぐのは任意です（家で試したい人向けの手順です）。
 
-手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。流れは、①Google Cloud で OAuth クライアントを作る（Client ID と Client Secret が出ます）、②使う道具にこのキットのプラグインを入れる（上の「プラグインとして入れる」。`calendar` が一緒に入ります）、③Client ID と Client Secret を渡して、ブラウザでログインする、④つながったか確かめる、の4つです。`bash install/install.sh --check` の「Google カレンダー MCP」の行が ○ になれば、登録もログインも済んでいます。個人の Google アカウントでやってください。
+手順は [docs/google-calendar-mcp.md](docs/google-calendar-mcp.md) にあります。流れは、①Google Cloud で OAuth クライアントを作る（Client ID と Client Secret が出ます）、②`bash install/install.sh --calendar` を実行する（プラグインの登録、Client ID と Client Secret の保存、ブラウザでの Google ログインまでを1本で進めます。Client Secret は画面に出ません）、③つながったか確かめる、の3つです。`bash install/install.sh --check` の「プラグイン」の行に、カレンダー接続の状態（未設定（任意）・値あり・ログイン済み）が出ます。個人の Google アカウントでやってください。
 
 ## Google Cloud クレジット（当日配布）
 

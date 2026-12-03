@@ -22,5 +22,6 @@
       "sensitive": true,
       "required": false
     }
-  }
+  },
+  "mcpServers": "./.claude-plugin/mcp.json"
 }

@@ -122,12 +122,14 @@ async function ask(question, hidden) {
   return answer.trim();
 }
 async function setup() {
-  if (!process.stdin.isTTY) {
+  // 環境変数に両方あれば、それを保存する（1Password などから渡す人向け。聞かない）。
+  const fromEnv = (env.CALENDAR_MCP_CLIENT_ID || '').trim() && (env.CALENDAR_MCP_CLIENT_SECRET || '').trim();
+  if (!fromEnv && !process.stdin.isTTY) {
     err('失敗: setup はターミナルで実行してください。');
     process.exit(2);
   }
-  const id = await ask('Client ID: ', false);
-  const secret = await ask('Client Secret（入力は画面に出ません）: ', true);
+  const id = fromEnv ? env.CALENDAR_MCP_CLIENT_ID.trim() : await ask('Client ID: ', false);
+  const secret = fromEnv ? env.CALENDAR_MCP_CLIENT_SECRET.trim() : await ask('Client Secret（入力は画面に出ません）: ', true);
   if (!id || !secret) {
     err('失敗: Client ID と Client Secret の両方が必要です。');
     process.exit(2);
@@ -144,7 +146,9 @@ async function setup() {
 
 // ---- login -------------------------------------------------------------
 function openBrowser(url) {
-  const cmd = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+  // WSL（Windows の中の Ubuntu）では、Windows 側のブラウザを開く。
+  const wsl = process.platform === 'linux' && (env.WSL_DISTRO_NAME || /microsoft/i.test(os.release()));
+  const cmd = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : wsl ? ['explorer.exe', [url]] : ['xdg-open', [url]];
   try {
     const c = spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true });
     c.on('error', () => {});
