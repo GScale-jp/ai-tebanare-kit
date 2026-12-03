@@ -7,3 +7,7 @@ out/
 logs/
 work/
 .env.op
+.cross-review-tmp/
+/input/
+/memory/
+/projects/

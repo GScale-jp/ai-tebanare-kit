@@ -8,6 +8,24 @@
 
 2026年12月3日の沖縄の経営者向け勉強会で使うキットです。Mac を基本とし、Windows は WSL2（Ubuntu）で使えます。AIが繰り返し作業を進め、人は予定や仕訳の登録、返信の送信などを判断します。AIの実行役は、Codex・Claude Code・Antigravity のどれでも使えます（同じスキルを読みます。主にCodexで試しています）。
 
+## スキルを呼ぶ（名前は覚えなくて大丈夫）
+
+スキルは、AIが毎回読み直す手順書です。いちばん簡単なのは、ふつうの言葉で「〇〇のスキルで」と頼むことです。
+
+> 秘書AIのスキルで、このメールから予定案を作って
+
+名前で呼ぶときは、道具ごとに打ち方が違います。入力欄で `$` や `/` を打つと候補が出ます。
+
+| 勉強会での呼び名 | スキル名 | Codex | Claude Code | Antigravity |
+| --- | --- | --- | --- | --- |
+| ① 秘書AI（予定） | hisho-calendar | `$hisho-calendar` | `/hisho-calendar` | `/ai-tebanare-kit:hisho-calendar` |
+| ① 秘書AI（返信） | henshin-shitagaki | `$henshin-shitagaki` | `/henshin-shitagaki` | `/ai-tebanare-kit:henshin-shitagaki` |
+| ② 会計 | mf-shiwake | `$mf-shiwake` | `/mf-shiwake` | `/ai-tebanare-kit:mf-shiwake` |
+| ③ セキュリティ | himitsu-1password | `$himitsu-1password` | `/himitsu-1password` | `/ai-tebanare-kit:himitsu-1password` |
+| ④ 記憶 | kioku-seiri | `$kioku-seiri` | `/kioku-seiri` | `/ai-tebanare-kit:kioku-seiri` |
+
+Claude Code の短い形（`/hisho-calendar`）は、`bash install/install.sh` でスキルのリンクを付けたときに使えます。`--plugins` でプラグインだけを入れた人は、`/ai-tebanare-kit:hisho-calendar` の形で呼びます。候補に出てこないときは、①`bash install/install.sh --check` の「プラグイン」と「スキル」の行を見る（プラグインが登録済みなら、スキルの行が 0 件でも動きます）、②道具をいったん終了して起動し直す、の順に確かめます。
+
 ## プラグインとして入れる
 
 配布したキットを展開し、そのディレクトリで次の1行を実行します。見つかった AI の道具（Claude Code・Codex・Antigravity）のそれぞれに、このキットのプラグイン（スキルと、任意の Google カレンダー MCP「calendar」）を登録します。すでに登録済みの道具は飛ばすので、何度実行しても同じです。道具そのものも足りないときは、次の「事前準備」の `bash install/install.sh` を使います（プラグインの登録も含みます）。
@@ -88,10 +106,33 @@ bash install/install.sh
 | 定期実行で「接続を再開できませんでした」 | 毎回新しい会話を起動する。MFの接続先がalphaか、OAuthの有効期限や権限を見直す。betaで参照を試し、APIキー方式も必要に応じて確認する。今回の原因は要確認。 |
 | 一度に3〜6件で止まる | 次ページを読み切り、明細IDで重複を除く。処理済み件数と残りを照合し、バッチごとに結果と再開位置を保存する。 |
 | 同じチャットを使い続けて文脈が長くなる | 手順はスキルに置く。1ジョブ（自動で動かす作業）につき1回の新規会話を開き、引き継ぐのは `work/` の状態だけにする。 |
-| Lunaで判断や手順が安定しない | Astraに替える。Codexの指定名は `gpt-6-luna`（Luna）と `gpt-6.2-astra`（Astra。1つ前の世代は `gpt-6-astra`）。`--model gpt-6.2-astra` を付ける。同じ架空データ（`--sample`）で処理件数と判断根拠を比べる。 |
+| Lunaで判断や手順が安定しない（MF以外のスキルや画面操作でも同じ） | Astraに替える。Codexの指定名は `gpt-6-luna`（Luna）と `gpt-6.2-astra`（Astra。1つ前の世代は `gpt-6-astra`）。`--model gpt-6.2-astra` を付ける。同じ架空データ（`--sample`）で処理件数と判断根拠を比べる。 |
 | 停止時に承認画面で待つ | 読み取りに絞った権限を使う。対話で追加承認が必要な操作を点検し、定期実行は追加の許可なしで案を作れる範囲にする。登録は人が承認した後の別実行にする。 |
 
 詳しくは [MFの認証](skills/mf-shiwake/references/mf-mcp.md)、[Codexの設定](skills/mf-shiwake/references/codex.md)、[会話の切り替え](harness/context-check.md) を参照してください。
+
+## アプリと CLI の使い分け
+
+試しながら対話するときはアプリ（Codex・Claude Code のアプリ画面）、毎日決まった仕事を回すときは CLI（ターミナルで打つ命令）を使います。
+
+- アプリは、窓を閉じても会話が裏で動き続けることがあります。アプリが次に開けなくなったら、アプリのメニューから終了します。それでも残るときは、Mac は「強制終了」（`⌘ + ⌥ + Esc`）、Windows はタスク マネージャーで終了します。
+- CLI の `run-fresh.sh` は、1回ごとに新しい会話を始めて、終わったら閉じます。裏に残りません。定期実行もこの形で動きます。
+
+## AIに渡す権限の2つのつまみ
+
+権限には、別々の2つのつまみがあります。勉強会で混ざりやすかったので分けて書きます。
+
+| つまみ | 意味 | 選べるもの（Codex の例） |
+| --- | --- | --- |
+| ① 書き込める範囲 | AIがどこにファイルを書いたり、PCを操作したりできるか | 書かない（`read-only`）／作業フォルダにだけ書く（`workspace-write`、キットの既定）／PC全体（アプリの「フルアクセス」） |
+| ② 聞くかどうか | AIが操作の前に、毎回人に「やっていい？」と聞くか | 毎回聞く／聞かない（定期実行は聞く人がいないので、聞かない設定で動かします） |
+
+気をつけること:
+
+- ①はおもに**書き込み**を絞るものです。作業フォルダの外のファイルを**読む**ことまでは止まりません。フォルダを離しても守りにはならないので、パスワードや API キーは PC のファイルに置かず 1Password の中に置きます。1Password 自体を開くための Emergency Kit だけは、1Password の外（印刷した紙など）に置きます（[1Password の準備](docs/1password-setup.md)）。
+- アプリの「フルアクセス」は、道具によっては①を PC 全体に広げるのと同時に、②も「聞かない」に切り替えます。選ぶ前に画面の説明を読み、PC全体を任せてよいと自分で決めたときだけにします。
+- Google カレンダーなどの外のサービス（MCP）は、①とは別の仕組みです。キットのカレンダー接続は、人が承認した予定を登録するために書き込みの許可を求めます。そのため、無人の定期実行では書き込まない決まりにし、登録は人がアプリで承認したときだけにしています（[hisho-calendar](skills/hisho-calendar/SKILL.md)）。会計など読むだけで足りるサービスは、つなぐときに読み取りに絞ります。
+- 送信・登録・支払・削除をしない決まり（`AGENTS.md`）は、AIへの約束です。鍵のように物理的に止めるものではないので、①と外のサービスの権限で守りを重ねます。無人実行で使う専用の鍵（サービスアカウント）は [秘密の渡し方](skills/himitsu-1password/references/op.md#サービスアカウントとは) を見てください。
 
 ## 手動で起動する
 
@@ -151,11 +192,23 @@ MFは [対象と再開位置の決め方](skills/mf-shiwake/references/batches.m
 bash harness/schedule.sh add mf-shiwake 08:30 --dry-run
 bash harness/schedule.sh add mf-shiwake 08:30
 bash harness/schedule.sh add kioku-seiri 09:00 --weekday 1
+bash harness/schedule.sh add hisho-calendar 08:00 --dry-run
 bash harness/schedule.sh list
 bash harness/schedule.sh remove mf-shiwake
 ```
 
-時刻はMacまたはWindowsの現地時刻です。`--weekday 1` は月曜のみです。指定しなければ毎日動きます。Macがスリープ中や閉じている間は指定時刻どおりに動きません。起床後にまとめて実行されることがあります。Gmailから予定案を作る仕事は [GAS版](skills/hisho-calendar/gas/README.md) を使うとMacを閉じたまま進められます。ほかの仕事をクラウドで実行できるかは要確認です。[Appleの定期実行ガイド](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+時刻はMacまたはWindowsの現地時刻です。`--weekday 1` は月曜のみです。指定しなければ毎日動きます。秘書AIの毎朝の流れ（朝に案を作り、自分が行を選んで登録する）は [hisho-calendar の「毎朝の流れ」](skills/hisho-calendar/SKILL.md#毎朝の流れ) にあります。Macがスリープ中や閉じている間は指定時刻どおりに動きません。起床後にまとめて実行されることがあります。止めたくないときは、下の「スリープで止めないには」を設定します。Gmailから予定案を作る仕事は [GAS版](skills/hisho-calendar/gas/README.md) を使うとMacを閉じたまま進められます。ほかの仕事をクラウドで実行できるかは要確認です。[Appleの定期実行ガイド](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+
+### スリープで止めないには
+
+定期実行はPCが起きている間しか、時刻どおりに動きません。家に置いた PC で毎朝動かすなら、次のどれかを設定します。
+
+- Mac
+  - 電源につないでいる間は眠らせない: ノートは「システム設定」→「バッテリー」→「オプション」、デスクトップは「システム設定」→「エネルギー」を開き、「電源アダプタ接続時、ディスプレイがオフのときに自動でスリープさせない」（デスクトップは「ディスプレイがオフのときに自動でスリープさせない」）をオンにします。画面の言葉は macOS の版で少し違います。
+  - 予約の少し前に起こす: 先に `pmset -g sched` で、すでに起動や停止の予約がないか見ます。予約が出たら、この設定はしません（1台に1組しか持てず、上書きされます）。なければ `sudo pmset repeat wakeorpoweron MTWRFSU 07:55:00` を実行します（毎日 7:55 に起きます。時刻は自分の予約の5分前に変えます。`sudo` のパスワードは本人が打ちます）。外すときの `sudo pmset repeat cancel` は、繰り返しの予約を全部消します。
+  - その場だけ起こしておく: 電源につないだ状態で `caffeinate -s` を実行している間は眠りません（`Ctrl + C` で終わります。バッテリーだけのときは効きません）。
+  - ノートの蓋を閉じると、外部ディスプレイにつないでいない限り眠ります。上の設定をしても、蓋を閉じたノートは起きないことがあります。持ち歩くときは、熱がこもらないよう、電源の設定を戻します。
+- Windows: 「設定」→「システム」→「電源とバッテリー」で、電源接続時のスリープを「なし」にします。タスク スケジューラーでタスクを開き、「条件」タブの「タスクを実行するためにスリープを解除する」をオンにすると、眠っていても起こして動かします。
 
 ## 配布前の点検
 

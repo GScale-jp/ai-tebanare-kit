@@ -149,11 +149,62 @@ calendar_mcp_rows() {
   "$shown" || printf '%-24s %s\n' 'プラグイン' '道具（claude・codex・agy）が未検出です。先に道具を入れてください'
 }
 
+# 1Password CLI にアカウントが追加済みか。op を呼ぶとアプリの確認待ちで止まることがあるので、
+# op と同じ順（OP_CONFIG_DIR → ~/.op → XDG_CONFIG_HOME/op → ~/.config/op）で設定フォルダを1つに決め、
+# その config の accounts の件数だけを node で数える（値・サインインの操作には触れない）。
+op_account_row() {
+  has op || return 0
+  local dir config count
+  if [[ -n ${OP_CONFIG_DIR:-} ]]; then dir=$OP_CONFIG_DIR
+  elif [[ -d $HOME/.op ]]; then dir=$HOME/.op
+  elif [[ -n ${XDG_CONFIG_HOME:-} && -d $XDG_CONFIG_HOME/op ]]; then dir=$XDG_CONFIG_HOME/op
+  else dir=$HOME/.config/op
+  fi
+  config=$dir/config
+  if [[ ! -f $config ]]; then
+    printf '%-24s %s\n' 'op アカウント' '見つからない（アプリとの連携だけなら普通）。op vault list で確認。手順は docs/1password-setup.md'
+    return 0
+  fi
+  if ! has node; then
+    printf '%-24s %s\n' 'op アカウント' '要確認（node が無いため数えられません）。op vault list で確認'
+    return 0
+  fi
+  count=$(node -e 'try { const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(Array.isArray(c.accounts) ? c.accounts.length : 0); } catch (e) { console.log("x"); }' "$config" 2>/dev/null || printf 'x')
+  if [[ $count == x ]]; then
+    printf '%-24s %s\n' 'op アカウント' '要確認（設定ファイルを読めません）。op vault list で確認'
+  elif [[ $count -gt 0 ]]; then
+    printf '%-24s %s\n' 'op アカウント' "追加済み（${count}件）"
+  else
+    printf '%-24s %s\n' 'op アカウント' '見つからない（アプリとの連携だけなら普通）。op vault list で確認。手順は docs/1password-setup.md'
+  fi
+}
+
+# スキルのリンク（~/.agents/skills と ~/.claude/skills）が、このキットを指しているか。
+skill_link_rows() {
+  local destination total linked skill
+  for destination in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+    total=0
+    linked=0
+    for skill in "$root"/skills/*; do
+      [[ -f $skill/SKILL.md ]] || continue
+      total=$((total + 1))
+      if [[ -L $destination/${skill##*/} && $destination/${skill##*/} -ef $skill ]]; then linked=$((linked + 1)); fi
+    done
+    if [[ $linked -eq $total ]]; then
+      printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す"
+    else
+      printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す（プラグインで使うなら不要。短い名前で呼ぶなら bash install/install.sh）"
+    fi
+  done
+}
+
 if "$check"; then
   printf '%-24s %s\n' '道具' '点検結果'
   printf '%-24s %s\n' 'OS' "$(os_label)"
   if [[ $os == Darwin ]]; then pkg=brew; else pkg=apt-get; fi
   for tool in "$pkg" git gh node npm npx codex claude agy gcloud op 'Playwright Chromium'; do check_row "$tool"; done
+  op_account_row
+  skill_link_rows
   calendar_mcp_rows
   exit 0
 fi
@@ -200,7 +251,8 @@ install_plugin_agy() {
   local stage out status=0
   stage=$(mktemp -d) || return 1
   if tar -C "$root" --exclude=./.git --exclude=./work --exclude=./logs --exclude=./out --exclude=./node_modules \
-      --exclude=./.env --exclude=./.env.op --exclude='*.local' --exclude=.DS_Store -cf - . | tar -C "$stage" -xf -; then
+      --exclude=./.env --exclude=./.env.op --exclude='*.local' --exclude=.DS_Store \
+      --exclude=./input --exclude=./memory --exclude=./projects --exclude=./.cross-review-tmp -cf - . | tar -C "$stage" -xf -; then
     out=$(agy plugin install "$stage" </dev/null 2>&1) || { plugin_cmd_fail 'Antigravity のプラグイン導入' "$out"; status=1; }
   else
     printf '警告: Antigravity 用のキットの複製に失敗しました。\n' >&2
