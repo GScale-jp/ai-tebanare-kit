@@ -149,11 +149,49 @@ calendar_mcp_rows() {
   "$shown" || printf '%-24s %s\n' 'プラグイン' '道具（claude・codex・agy）が未検出です。先に道具を入れてください'
 }
 
+# 1Password CLI にアカウントが追加済みか。op を呼ぶとアプリの確認待ちで止まることがあるので、
+# 設定ファイルの件数だけ見る（値・サインインの操作には触れない）。
+op_account_row() {
+  has op || return 0
+  local config count=0
+  for config in "${OP_CONFIG_DIR:-$HOME/.config/op}/config" "$HOME/.op/config"; do
+    [[ -f $config ]] || continue
+    count=$(grep -o '"accountUUID"' "$config" | wc -l | tr -d ' ')
+    break
+  done
+  if [[ $count -gt 0 ]]; then
+    printf '%-24s %s\n' 'op アカウント' "追加済み（${count}件）"
+  else
+    printf '%-24s %s\n' 'op アカウント' '見つからない。アプリとの連携だけの人は op whoami で確認。手順は docs/1password-setup.md'
+  fi
+}
+
+# スキルのリンク（~/.agents/skills と ~/.claude/skills）が、このキットを指しているか。
+skill_link_rows() {
+  local destination total linked skill
+  for destination in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+    total=0
+    linked=0
+    for skill in "$root"/skills/*; do
+      [[ -f $skill/SKILL.md ]] || continue
+      total=$((total + 1))
+      if [[ -L $destination/${skill##*/} && $(readlink "$destination/${skill##*/}") == "$skill" ]]; then linked=$((linked + 1)); fi
+    done
+    if [[ $linked -eq $total ]]; then
+      printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す"
+    else
+      printf '%-24s %s\n' "スキル ~${destination#"$HOME"}" "${linked}/${total} 件がこのキットを指す。付けるなら bash install/install.sh"
+    fi
+  done
+}
+
 if "$check"; then
   printf '%-24s %s\n' '道具' '点検結果'
   printf '%-24s %s\n' 'OS' "$(os_label)"
   if [[ $os == Darwin ]]; then pkg=brew; else pkg=apt-get; fi
   for tool in "$pkg" git gh node npm npx codex claude agy gcloud op 'Playwright Chromium'; do check_row "$tool"; done
+  op_account_row
+  skill_link_rows
   calendar_mcp_rows
   exit 0
 fi
