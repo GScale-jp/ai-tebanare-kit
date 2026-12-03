@@ -14,6 +14,18 @@ description: メール、予約確認、チャットから予定と移動枠を�
 
 Macを閉じていてもメールから案を作るには [GASの手順](gas/README.md) を使う。
 
+## 実データの読み先
+
+- メール: 使っている AI の道具に Gmail をつなぐ（Codex・Claude Code のアプリの「コネクタ」や「連携」の設定から、本人がログインする）。読むのは指定された期間（既定は直近1日）の受信だけ。
+- Gmail がつながっていない、またはログインの期限が切れて「再認証が必要」と出たときは、案を作らずに止め、「Gmail の再認証が要る。道具の設定から本人がログインし直す」と `work/hisho-calendar.md` に書いて報告する。パスワードや確認コードを会話に書かせない。
+- LINE・Messenger の日程のやり取りは [henshin-shitagaki](../henshin-shitagaki/SKILL.md) の読み方を使い、本人が範囲を決める。
+
+## 毎朝の流れ
+
+1. 予約する: `bash harness/schedule.sh add hisho-calendar 08:00 --dry-run` で内容を見て、合っていれば `--dry-run` を外して登録する（PC が眠っていると動かない。README の「スリープで止めないには」）。
+2. 朝、AI が案を作る: 定期実行は `work/hisho-calendar.md`（番号つきの表）と `.ics` までで、カレンダーには書かない。
+3. 本人が選ぶ: アプリで「秘書AIのスキルで、今朝の案の3と5を登録して」と頼む。この会話の中で、下の「カレンダーへの登録」の決まりで書き込む。
+
 ## カレンダーへの登録（Google カレンダーの MCP）
 
 準備: Google カレンダーの MCP（キットのプラグインが同梱する `calendar`）が、使っている AI の道具に入っていて、ログイン済みであること（手順は [docs/google-calendar-mcp.md](../../docs/google-calendar-mcp.md)、点検は `bash install/install.sh --check`）。`calendar_login` というツールしか見えないときは、まだログインしていない。書かずに案までで止め、手順書を案内する（本人が頼めば `calendar_login` を呼んでログイン用の URL を出してよい）。
