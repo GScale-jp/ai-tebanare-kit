@@ -154,7 +154,7 @@ calendar_mcp_rows() {
 op_account_row() {
   has op || return 0
   local config count=0
-  for config in "${OP_CONFIG_DIR:-$HOME/.config/op}/config" "$HOME/.op/config"; do
+  for config in "${OP_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/op}/config" "$HOME/.op/config"; do
     [[ -f $config ]] || continue
     # 一致なし（0件）は grep が終了コード1を返すので、正常な0件として扱う。
     count=$({ grep -o '"accountUUID"' "$config" || true; } | wc -l | tr -d ' ')
